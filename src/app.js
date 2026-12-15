@@ -384,7 +384,7 @@ function seek(n, full = false) {
   $('time').setAttribute('aria-valuetext', clock(time))
   $('readout').hidden = full || inStudio()
   if (inStudio()) {
-    studio.draw(time)
+    studio.draw(time, full && time < 0)
     const events = eventTimes()
     for (const button of eventButtons)
       button.classList.toggle('atEvent', Math.abs(time - events[button.dataset.event]) < 0.001)
@@ -542,6 +542,7 @@ async function update(frozen = null, changed = true, sourceOverride) {
   else if (!inspect) scene.show(shot, pin, reference, trackman)
   // Show the comparison immediately. Play still starts at address.
   seek(inStudio() ? replayPreview(shot, pin, trackman) : 0, true)
+  return shot
 }
 function animate(now) {
   const delta = (Math.max(0, now - last) / 1000) * Number($('playbackSpeed').value)
@@ -678,7 +679,7 @@ function selectMode(impact, replay = false, frozen = null) {
   const first = impact ? clubTab : ballTab
   first.click()
   setView(replay || frozen ? flightView : impact ? 'Impact' : view)
-  update(frozen, !frozen)
+  return update(frozen, !frozen)
 }
 function sourceShot() {
   return predicting || spinComparison(shot, pin, trackman) ? pin : shot
@@ -753,7 +754,7 @@ async function route() {
   const hash = location.hash
   if (hash === '#woods-2019' || studies.has(hash)) {
     if (library.active()) $('leaveTest').click()
-    predicting = false
+    predicting = hasModel
     reference = pin = trackman = null
     history.replaceState(null, '', hash)
     if (studies.has(hash)) {
@@ -761,7 +762,10 @@ async function route() {
       setDelivery(presetFor(name))
       $('profile').value = name
     }
-    selectMode(true, true)
+    // A private comparison can be in flight when the user changes studies.
+    // Only position the study after that exact shot has finished loading.
+    const loaded = await selectMode(true, true)
+    if (!loaded || loaded !== shot || location.hash !== hash) return
     if (hash === '#woods-2019') {
       if (globalThis.ARC_PORTRAIT) studio?.showPortrait()
       else {
@@ -771,7 +775,7 @@ async function route() {
     } else if (inStudio()) {
       studio.selectCamera('Line')
       $('playbackSpeed').value = '.25'
-      seek(swingEvents(shot).top, true)
+      seek(swingEvents(sourceShot()).top, true)
     }
     return
   }

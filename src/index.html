@@ -103,9 +103,14 @@
                 <progress id="unityProgress" aria-label="Unity loading progress" max="1"></progress>
               </div>
               <div id="locator" hidden></div>
-              <div id="pathKey" aria-label="Replay paths" hidden>
-                <span id="pinKey"></span><span id="shotKey"></span
-                ><span id="orangeKey">Full TrackMan</span>
+              <div
+                id="pathKey"
+                role="group"
+                aria-label="Replay paths. Choose a path to isolate it, or choose it again to show all."
+                hidden
+              >
+                <button id="pinKey"></button><button id="shotKey"></button>
+                <button id="orangeKey">Full TrackMan</button>
               </div>
               <div id="sceneStatus">
                 <strong id="phase">Address</strong><span id="telemetry"></span>

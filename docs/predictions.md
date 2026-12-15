@@ -33,3 +33,7 @@ The trainer refuses to overwrite a file. Restart the server after installing a t
 The first stage fits regularized linear corrections from paired launch errors. It shrinks spin corrections and limits the influence of a single session. The second learns carry and signed curve residuals relative to a calibrated still-air trajectory using Gaussian kernel ridge regression. It selects complete virtual-range records within editor limits and excludes flagged measurements. Course conditions and roll are outside this target. See [the estimator](../src/prediction.js).
 
 This is an experimental approximation. It cannot recover unobserved spin precisely or reproduce a proprietary instrument. Compare the landing stage on launches from another date. For end-to-end tests, exclude the evaluation session from the flight profile, CSV and launch pairs. Report Dimple alone as a control. Testing the landing stage with monitor-supplied launches cannot establish end-to-end accuracy.
+
+## Comparing paths in Unity
+
+On a prediction server the wood, iron, wedge and chip studies open with all three simulated flights. The paused study preview draws each path through first landing. Play starts at setup and traces the paths from impact. Click any label in the range legend to see that path alone. Click the same label again to restore all three. This only affects visibility. The inputs, timing and numerical comparison stay fixed.
