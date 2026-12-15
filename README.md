@@ -4,11 +4,29 @@ Move the strike on a clubface, change the delivery angles or edit ball launch di
 
 **[Download the standalone playground](https://github.com/ichen27/arc-lab/raw/refs/heads/main/examples/arc-lab.html)** · [How the physics works](docs/model.md) · [Comparison data](examples/no-lift.csv)
 
-![Arc Lab showing the driver shot, 3D range and launch controls](examples/arc-lab.png)
+![A golfer at address before a 7 iron replay in Arc Lab](examples/studio.png)
 
 ## Try it
 
 Save [arc-lab.html](examples/arc-lab.html) with GitHub’s Download raw file button. Open the saved file in a modern browser. The script, typeface and graphics are included.
+
+### Watch a swing in 3D
+
+Select **Club impact → 3D replay** or append `#studio` to the URL. Change delivery or wind, then press **Play shot**. The first 1.4 seconds show an illustrative swing. Impact is at zero. For a close look, choose **Orbit ball**, jump to **Impact**, step back a few times and play at 0.05×. Select **Follow shot** to fly downrange with the ball. The 3D view needs WebGL 2. The Range, Side, Top and Impact views work independently.
+
+| Control | Effect |
+| --- | --- |
+| Follow shot · Tee view · Face on · Orbit ball | Follow the flight, stay on the tee, watch the golfer from the front or circle the ball |
+| Drag · scroll or pinch · double-click | Orbit, zoom or reset the current camera |
+| Free roam | Drag to look. Move with WASD, descend with Q, rise with E and hold Shift for speed. Use the pad on touchscreens. |
+| Track ball | Keep the free camera aimed at the ball while moving. Drag to release the lock. |
+| Setup · Impact · Apex · Landing · Rest | Pause at an event. Use the step buttons to move 10 ms at a time. |
+| Timeline · speed · Space | Scrub, play at 0.05× through 8×, or pause with the scene focused. Move the camera while paused. |
+| Trail · Pin shot | Toggle the tracer and compare a previous path in blue against the current shot. |
+
+The **Ball launch** inputs also work with 3D replay at `#studio-launch`. Setting an input returns the shot to the start. A custom launch uses a generic swing because several different deliveries could produce the same launch. The trajectory in every view comes from the same solver samples.
+
+![Following the 7 iron at the apex of the shot](examples/chase.png)
 
 ### Explore club impact
 
@@ -55,6 +73,7 @@ The playground simulates one regulation ball over level ground using public exam
 | --- | --- |
 | [Standalone HTML](examples/arc-lab.html) | One-file offline app with dependency notices |
 | [Desktop](examples/arc-lab.png) and [phone](examples/phone.png) | Browser screenshots of the default shot |
+| [3D setup](examples/studio.png), [flight](examples/chase.png) and [mobile free roam](examples/roam.png) | Camera and timeline examples for the 7 iron |
 | [Impact desktop](examples/impact.png) and [phone](examples/impact-mobile.png) | 7 iron example with side and overhead views |
 | [Strike comparison](examples/strike.png) and [CSV](examples/strike.csv) | 20 mm toe impact and the centered baseline with both delivery inputs and paths |
 | [No lift](examples/no-lift.png) and [CSV](examples/no-lift.csv) | Comparison and full time series exported from the app |
@@ -69,4 +88,4 @@ Open an issue with your browser version, launch parameters, expected result and 
 
 ## Credits and license
 
-Project code is [MIT licensed](LICENSE). Arc Lab implements the public [SwingScope flight model](https://github.com/ichen27/golf-launch-monitor-ios/blob/b877b4e/docs/RESEARCH.md#flight-model) and compares it with [cannon-es](https://github.com/pmndrs/cannon-es). The app uses [Lucide](https://lucide.dev) icons and [Inter](https://rsms.me/inter/). See [third-party notices](NOTICE.txt).
+Project code is [MIT licensed](LICENSE). Arc Lab implements the public [SwingScope flight model](https://github.com/ichen27/golf-launch-monitor-ios/blob/b877b4e/docs/RESEARCH.md#flight-model) and compares it with [cannon-es](https://github.com/pmndrs/cannon-es). The 3D replay uses [Three.js](https://github.com/mrdoob/three.js) with procedurally built scenery and golfer geometry. The app uses [Lucide](https://lucide.dev) icons and [Inter](https://rsms.me/inter/). See [third-party notices](NOTICE.txt).
