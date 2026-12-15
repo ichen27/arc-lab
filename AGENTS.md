@@ -1,0 +1,16 @@
+# Arc Lab
+
+This repository contains a browser playground for comparing simulated golf trajectories. It is independent of the iOS app. No player accounts, camera inputs, personal shot records or fitted models belong here.
+
+## Shipping decisions
+
+On December 15, 2026 the owner chose the name Arc Lab, a public GitHub repository under MIT, private deployment to Limelight Labs OS and no social announcement.
+
+## Implementation
+
+- Use Node 24. Install with `npm ci`. Run `npm run build && npm start` for the loopback server. Rebuild and restart after editing.
+- The solver in `src/physics.js` operates in SI. Launch settings and display conversions sit at the boundaries. Both steppers receive identical forces and use the same turf function. Keep measured and illustrative inputs distinct.
+- `src/scene.js` projects the recorded samples. Camera changes must never change simulation results. Browser controls live in `src/app.js`. Export format lives in `src/export.js`.
+- Serve only the static asset list in `server.js`. Keep the private launcher manifest and platform settings outside Git. The server accepts HOST and PORT and exposes /health.
+- Before a PR run `bash ci/run.sh`, the [browser checks](docs/validation.md) and `npm run offline`. Update screenshots, the example export and dependency notices when affected. Inspect the standalone file before committing it.
+- Use a focused branch and PR to main. Require a passing test on the current revision, review the diff and respect branch protection. Keep deployment separate from CI. Deploy only a tested revision and check health and authentication after deployment.

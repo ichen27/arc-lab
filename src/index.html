@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Arc Lab · Golf physics playground</title>
+    <link rel="icon" href="arc.svg" type="image/svg+xml" />
+    <link rel="preload" href="inter.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="bar">
+        <div class="brand"><img src="arc.svg" width="41" alt="" />Arc Lab</div>
+        <span class="subtitle">Golf physics playground</span>
+        <div class="actions">
+          <button id="guide" class="ghost" aria-label="Physics guide">
+            <i data-icon="book"></i><span>Physics guide</span></button
+          ><button id="export" class="outline" aria-label="Export CSV">
+            <i data-icon="download"></i><span>Export CSV</span>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main>
+      <section class="workspace" aria-label="Shot simulation">
+        <div class="display card" id="display">
+          <div id="scene">
+            <canvas
+              id="range"
+              aria-label="Ball trajectory. Drag to rotate the 3D view or use the arrow keys. Double-click to reset."
+              tabindex="0"
+            ></canvas>
+            <div class="tools">
+              <div id="views" class="switch" role="group" aria-label="View">
+                <button data-view="3D" aria-pressed="true"><i data-icon="box"></i>3D</button
+                ><button data-view="Side" aria-pressed="false">Side</button
+                ><button data-view="Top" aria-pressed="false">Top</button>
+              </div>
+              <div class="corner">
+                <button id="home" class="icon" title="Reset camera" aria-label="Reset camera">
+                  <i data-icon="focus"></i></button
+                ><button id="expand" class="icon" title="Expand view" aria-label="Expand view">
+                  <i data-icon="expand"></i>
+                </button>
+              </div>
+            </div>
+            <div id="windinfo"><i data-icon="wind"></i><span></span></div>
+            <div id="orbitHint"><i data-icon="orbit"></i>Drag to orbit</div>
+            <div id="readout" hidden></div>
+          </div>
+          <div class="transport">
+            <button class="icon" id="replay" aria-label="Replay shot" title="Replay shot">
+              <i data-icon="restart"></i>
+            </button>
+            <button class="icon" id="toggle" aria-label="Play"><i data-icon="play"></i></button>
+            <time id="elapsed"></time>
+            <input
+              id="time"
+              type="range"
+              min="0"
+              max="1"
+              step=".001"
+              value="0"
+              aria-label="Shot timeline"
+            />
+            <time id="duration"></time>
+            <select id="playbackSpeed" aria-label="Playback speed">
+              <option value=".25">0.25×</option>
+              <option value=".5">0.5×</option>
+              <option value="1" selected>1×</option>
+              <option value="2">2×</option>
+              <option value="4">4×</option>
+            </select>
+          </div>
+        </div>
+        <section class="results card" aria-labelledby="dataTitle">
+          <div class="heading">
+            <h2 id="dataTitle">Flight data</h2>
+            <div class="legend">
+              <span id="current">Current</span><span id="reference" hidden>Pinned</span>
+            </div>
+            <button class="outline" id="pin"><i data-icon="pin"></i>Pin shot</button>
+          </div>
+          <div id="metrics" aria-live="polite"></div>
+          <div id="comparison" hidden></div>
+        </section>
+      </section>
+      <aside class="setup card" aria-labelledby="setupTitle">
+        <div class="heading">
+          <h2 id="setupTitle"><i data-icon="settings"></i>Shot setup</h2>
+          <button id="reset" class="ghost" title="Reset all settings">
+            <i data-icon="restart"></i>Reset
+          </button>
+        </div>
+        <div class="switch" id="tabs" role="group" aria-label="Settings">
+          <button data-panel="launch" aria-pressed="true">Launch</button
+          ><button data-panel="conditions" aria-pressed="false">Conditions</button
+          ><button data-panel="physics" aria-pressed="false">Physics</button>
+        </div>
+        <div id="controls">
+          <div id="launch">
+            <div class="club">
+              <svg
+                viewBox="0 0 28 28"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                aria-hidden="true"
+              >
+                <path d="M5 22L21 3m-4 5 5-6" stroke-linecap="round" />
+                <path d="M4 20Q1 24 6 25h9q3-1 1-5l-7-2Q6 17 4 20Z" />
+                <circle cx="23" cy="22.5" r="2" fill="currentColor" stroke="none" /></svg
+              ><select id="club" aria-label="Club preset"></select
+              ><i data-icon="chevron"></i>
+            </div>
+          </div>
+          <div id="conditions" hidden></div>
+          <div id="physics" hidden></div>
+        </div>
+        <div id="warning" role="alert" hidden></div>
+        <div class="run">
+          <button id="launchShot"><i data-icon="play"></i>Play shot</button>
+        </div>
+      </aside>
+    </main>
+    <dialog id="notes">
+      <div class="heading">
+        <h2>Physics guide</h2>
+        <button id="close" class="icon" aria-label="Close"><i data-icon="close"></i></button>
+      </div>
+      <article>
+        <h3>Try one change at a time</h3>
+        <p>
+          Pin the driver shot, then change spin axis to +12°. Choose Top to see how far the ball
+          curves right. Negative angles bend left. Launch direction sets the initial line, while
+          spin axis tilts the lift force.
+        </p>
+        <h3>Compare the engines</h3>
+        <p>
+          Dimple uses a midpoint calculation. Cannon uses a rigid body with the same applied forces
+          and no extra damping. Both take 100 steps per second in flight and use the same ground
+          model. A small difference in carry is expected from the two ways of stepping through time.
+        </p>
+        <p>
+          Set lift and drag to zero for a gravity-only flight. With the same launch speed and angle,
+          changing spin should now leave the airborne path unchanged. Spin still affects the bounce.
+        </p>
+        <h3>Read the range</h3>
+        <p>
+          Carry measures the ground distance to first contact. Total goes to the final resting
+          point. Offline measures left or right at first contact. Apex is peak height above the tee.
+          Hang time ends at first contact. Playback includes the roll.
+        </p>
+        <p>
+          In 3D, drag to orbit, scroll to zoom and double-click to reset. Side and Top are
+          orthographic. Side stretches height for readability. The flag, ball marker and tracer are
+          enlarged. The terrain beyond the grid is decorative.
+        </p>
+        <h3>Model limits</h3>
+        <p>
+          This simulation uses a 45.93 g regulation ball, level ground, uniform wind, illustrative
+          club presets and public aerodynamic coefficients. Lift and drag scale the calculated
+          forces. Spin decays exponentially. Turf settings approximate one hop and roll. These are
+          examples, not predictions calibrated to a particular player or course.
+        </p>
+        <p>
+          CSV exports include launch settings and position samples in meters. Positive lateral
+          position is right of target. All calculations run in this browser.
+        </p>
+        <a href="https://github.com/ichen27/arc-lab" target="_blank" rel="noopener"
+          >Source and equations ↗</a
+        >
+        · <a href="notices.txt" target="_blank" rel="noopener">Notices</a>
+      </article>
+    </dialog>
+  </body>
+</html>
