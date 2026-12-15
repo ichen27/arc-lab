@@ -21,15 +21,21 @@ import {
   Timer,
   Target,
   Route,
+  StepBack,
+  StepForward,
 } from 'lucide'
 import { simulate, initial, clubs, surfaces, limits, foot, mph, sample } from './physics.js'
 import { createScene } from './scene.js'
 import { profiles, stock, deliveryLimits, example, impactShot } from './impact.js'
 import { enableStrike, showStrike, drawImpact, strikeLabel } from './diagrams.js'
+import { createStudio } from './replay/studio.js'
+import { address } from './replay/motion.js'
 import { csv } from './export.js'
 const $ = (id) => document.getElementById(id)
 const icons = {
   route: Route,
+  prev: StepBack,
+  next: StepForward,
   target: Target,
   book: BookOpen,
   download: Download,
@@ -63,6 +69,9 @@ for (const el of document.querySelectorAll('[data-icon]')) el.replaceWith(icon(e
 const scene = createScene($('range'), () => {
   $('orbitHint').hidden = true
 })
+let studio
+const inStudio = () => view === 'Studio' && !inspect
+const startTime = () => (inStudio() ? address : 0)
 const settings = { ...initial }
 const delivery = { ...example }
 let clubMode = false,
@@ -282,14 +291,21 @@ function pause() {
 }
 const clock = (value) => value.toFixed(2) + ' s'
 function seek(n, full = false) {
-  time = Math.min(shot.end.t, Math.max(0, n))
+  time = Math.min(shot.end.t, Math.max(startTime(), n))
   preview = full
   $('time').value = time
   paint($('time'))
   $('elapsed').textContent = clock(time)
   $('time').setAttribute('aria-valuetext', clock(time))
-  $('readout').hidden = full
+  $('readout').hidden = full || inStudio()
   $('orbitHint').hidden = inspect || view !== '3D' || !full
+  if (inStudio()) {
+    studio.draw(time)
+    const events = eventTimes()
+    for (const button of eventButtons)
+      button.classList.toggle('atEvent', Math.abs(time - events[button.dataset.event]) < 0.001)
+    return
+  }
   if (!full) {
     const q = sample(shot.path, time)
     const stage =
@@ -347,11 +363,12 @@ function update() {
   results()
   $('time').max = shot.end.t
   $('duration').textContent = clock(shot.end.t)
-  if (!inspect) scene.show(shot, pin)
-  seek(0, true)
+  if (inStudio()) studio.set(shot, pin)
+  else if (!inspect) scene.show(shot, pin)
+  seek(startTime(), true)
 }
 function animate(now) {
-  const delta = ((now - last) / 1000) * Number($('playbackSpeed').value)
+  const delta = (Math.max(0, now - last) / 1000) * Number($('playbackSpeed').value)
   last = now
   seek(time + delta)
   if (time >= shot.end.t) pause()
@@ -364,7 +381,7 @@ function play(fromStart) {
     pause()
     return
   }
-  if (fromStart || preview || time >= shot.end.t) seek(0)
+  if (fromStart || preview || time >= shot.end.t) seek(startTime())
   cancelAnimationFrame(frame)
   playing = true
   last = performance.now()
@@ -381,6 +398,18 @@ $('time').oninput = () => {
   pause()
   seek(+$('time').value)
 }
+function eventTimes() {
+  return { start: address, impact: 0, apex: shot.apex.t, landing: shot.hang, rest: shot.end.t }
+}
+function scrub(t) {
+  if (!shot) return
+  pause()
+  seek(t)
+}
+const eventButtons = document.querySelectorAll('[data-event]')
+for (const el of eventButtons) el.onclick = () => scrub(eventTimes()[el.dataset.event])
+$('prev').onclick = () => scrub(time - 0.01)
+$('next').onclick = () => scrub(time + 0.01)
 $('pin').onclick = () => {
   pin = pin ? null : shot
   update()
@@ -391,6 +420,7 @@ $('reset').onclick = () => {
   $('profile').selectedIndex = 0
   $('club').selectedIndex = 0
   scene.reset()
+  studio?.reset()
   update()
 }
 for (const el of $('tabs').children)
@@ -402,27 +432,51 @@ for (const el of $('tabs').children)
   }
 function setView(next) {
   const wasInspecting = inspect
+  const wasStudio = inStudio()
+  const isStudio = next === 'Studio'
+  $('studioError').hidden = true
+  if (isStudio && !studio) {
+    try {
+      studio = createStudio($('course'), () => play(false))
+    } catch (error) {
+      $('studioError').textContent = error.message
+      $('studioError').hidden = false
+      return
+    }
+  }
   inspect = next === 'Impact'
+  if (!inspect) view = next
   for (const item of $('views').children)
     item.setAttribute('aria-pressed', item.dataset.view === next)
   $('analysis').hidden = !inspect
-  $('transport').hidden = $('home').hidden = $('windinfo').hidden = inspect
-  $('range').style.visibility = inspect ? 'hidden' : ''
+  $('transport').hidden = $('home').hidden = inspect
+  $('windinfo').hidden = inspect || isStudio
+  $('world').hidden = $('cinema').hidden = !isStudio
+  $('display').classList.toggle('studio', isStudio)
+  $('range').style.visibility = inspect || isStudio ? 'hidden' : ''
+  $('time').min = startTime()
+  studio?.visible(isStudio)
   if (inspect) {
     pause()
     if (shot) seek(0, true)
     $('readout').hidden = $('orbitHint').hidden = true
+  } else if (isStudio) {
+    $('readout').hidden = $('orbitHint').hidden = true
+    if (shot) {
+      studio.set(shot, pin)
+      seek(preview ? address : time, preview)
+    }
   } else {
-    view = next
-    if (wasInspecting && shot) scene.show(shot, pin)
+    if ((wasInspecting || wasStudio) && shot) scene.show(shot, pin)
     scene.view(view)
+    if (shot) seek(time, preview)
     $('orbitHint').hidden = view !== '3D' || !preview
     $('readout').hidden = preview
   }
 }
 for (const el of $('views').children) el.onclick = () => setView(el.dataset.view)
 
-function selectMode(impact) {
+function selectMode(impact, replay = false) {
   clubMode = impact
   document.body.classList.toggle('impact', impact)
   $('manualMode').setAttribute('aria-pressed', !impact)
@@ -436,22 +490,33 @@ function selectMode(impact) {
   ballTab.hidden = impact
   const first = impact ? clubTab : ballTab
   first.click()
-  setView(impact ? 'Impact' : view)
+  setView(replay ? 'Studio' : impact ? 'Impact' : view === 'Studio' ? '3D' : view)
   update()
 }
 $('manualMode').onclick = () => {
-  if (clubMode) location.hash = 'launch'
+  if (clubMode) location.hash = inStudio() ? 'studio-launch' : 'launch'
 }
 $('clubMode').onclick = () => {
-  if (!clubMode) location.hash = 'impact'
+  if (!clubMode) location.hash = inStudio() ? 'studio' : 'impact'
   else setView('Impact')
 }
 $('seeImpact').onclick = () => {
   setView('Impact')
   $('display').scrollIntoView({ block: 'start' })
 }
-window.onhashchange = () => selectMode(location.hash === '#impact')
+function route() {
+  const hash = location.hash
+  selectMode(
+    hash === '#impact' || hash === '#studio',
+    hash === '#studio' || hash === '#studio-launch',
+  )
+}
+window.onhashchange = route
 $('home').onclick = () => {
+  if (inStudio()) {
+    studio.reset()
+    return
+  }
   scene.reset()
   $('orbitHint').hidden = view !== '3D' || !preview
 }
@@ -490,4 +555,4 @@ $('export').onclick = () => {
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 1000)
 }
-selectMode(location.hash === '#impact')
+route()

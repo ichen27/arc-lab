@@ -43,12 +43,49 @@
               aria-label="Ball trajectory. Drag to rotate the 3D view or use the arrow keys. Double-click to reset."
               tabindex="0"
             ></canvas>
+            <div id="world" hidden>
+              <canvas
+                id="course"
+                tabindex="0"
+                aria-label="3D replay. Drag to orbit, scroll to zoom. WASD moves the camera. Q and E change height. Space plays or pauses."
+              ></canvas>
+              <div id="locator" hidden></div>
+              <div id="sceneStatus">
+                <strong id="phase">Address</strong><span id="telemetry"></span>
+              </div>
+              <div id="roam" hidden aria-label="Move camera">
+                <button data-move="KeyQ" aria-label="Lower camera">−</button>
+                <button data-move="KeyW" aria-label="Move forward">↑</button>
+                <button data-move="KeyE" aria-label="Raise camera">+</button>
+                <button data-move="KeyA" aria-label="Move left">←</button>
+                <button data-move="KeyS" aria-label="Move back">↓</button>
+                <button data-move="KeyD" aria-label="Move right">→</button>
+              </div>
+              <div id="dolly">
+                <button
+                  id="closer"
+                  title="Zoom in or move forward"
+                  aria-label="Zoom in or move forward"
+                >
+                  +</button
+                ><button
+                  id="farther"
+                  title="Zoom out or move backward"
+                  aria-label="Zoom out or move backward"
+                >
+                  −
+                </button>
+              </div>
+            </div>
             <div class="tools">
               <div id="views" class="switch" role="group" aria-label="View">
                 <button data-view="Impact" aria-pressed="false" hidden id="impactView">
                   Impact
                 </button>
-                <button data-view="3D" aria-pressed="true"><i data-icon="box"></i>3D</button
+                <button data-view="Studio" aria-pressed="false" id="studioView">
+                  <i data-icon="box"></i>3D replay
+                </button>
+                <button data-view="3D" aria-pressed="true">Range</button
                 ><button data-view="Side" aria-pressed="false">Side</button
                 ><button data-view="Top" aria-pressed="false">Top</button>
               </div>
@@ -64,6 +101,36 @@
             <div id="orbitHint"><i data-icon="orbit"></i>Drag to orbit</div>
             <div id="readout" hidden></div>
           </div>
+          <div id="cinema" hidden>
+            <div id="lenses">
+              <select id="camera" aria-label="Camera">
+                <option value="Follow">Follow shot</option>
+                <option value="Tee">Tee view</option>
+                <option value="Golfer">Face on</option>
+                <option value="Ball">Orbit ball</option>
+                <option value="Free">Free roam</option>
+              </select>
+              <button id="track" aria-pressed="false" hidden>
+                <i data-icon="target"></i>Track ball
+              </button>
+              <button id="trails" aria-pressed="true"><i data-icon="route"></i>Trail</button>
+              <span id="lensHint"></span>
+            </div>
+            <div id="events">
+              <button data-event="start">Setup</button>
+              <button data-event="impact">Impact</button>
+              <button data-event="apex">Apex</button>
+              <button data-event="landing">Landing</button>
+              <button data-event="rest">Rest</button>
+              <button id="prev" aria-label="Step back 10 milliseconds" title="Back 10 ms">
+                <i data-icon="prev"></i>
+              </button>
+              <button id="next" aria-label="Step forward 10 milliseconds" title="Forward 10 ms">
+                <i data-icon="next"></i>
+              </button>
+            </div>
+          </div>
+          <div id="studioError" role="alert" hidden></div>
           <div class="transport" id="transport">
             <button class="icon" id="replay" aria-label="Replay shot" title="Replay shot">
               <i data-icon="restart"></i>
@@ -81,11 +148,14 @@
             />
             <time id="duration"></time>
             <select id="playbackSpeed" aria-label="Playback speed">
+              <option value=".05">0.05×</option>
+              <option value=".1">0.1×</option>
               <option value=".25">0.25×</option>
               <option value=".5">0.5×</option>
               <option value="1" selected>1×</option>
               <option value="2">2×</option>
               <option value="4">4×</option>
+              <option value="8">8×</option>
             </select>
           </div>
           <div id="launchData" aria-label="Estimated launch" hidden></div>
@@ -244,6 +314,26 @@
         <button id="close" class="icon" aria-label="Close"><i data-icon="close"></i></button>
       </div>
       <article>
+        <h3>Run a 3D replay</h3>
+        <p>
+          Choose 3D replay with either input mode. Edit a setting to reset the swing. Play shot runs
+          from the address position through rest. At 0.00 s the club meets the ball. Use the event
+          buttons to jump, the step buttons to move 10 milliseconds, or drag the timeline. Change
+          speed from 0.05× to 8× and expand the view for more room.
+        </p>
+        <p>
+          Follow shot moves from the tee to a chase view. Tee view and Face on stay with the golfer.
+          Orbit ball centers on the moving ball. Drag to orbit and scroll or pinch to zoom. Free
+          roam lets you move with WASD, change altitude with Q and E, and hold Shift to fly faster.
+          Drag to look around. Track ball keeps the camera aimed at the ball as you fly. Dragging
+          releases that lock. You can move while paused. Double-click to reset the current camera.
+        </p>
+        <p>
+          The right-handed swing is illustrative. Club impact sets contact geometry and velocity.
+          Ball launch sets the outgoing ball directly and uses a generic swing. A small ring locates
+          the regulation-size ball at distance. The tracer and blue pinned path are optional. The
+          course is scenery around the same level physics surface.
+        </p>
         <h3>Experiment with club impact</h3>
         <p>
           Start with the 7 iron example and pin it. Drag the dot toward the toe or heel, or focus
@@ -290,7 +380,7 @@
           Hang time ends at first contact. Playback includes the roll.
         </p>
         <p>
-          In 3D, drag to orbit, scroll to zoom and double-click to reset. Side and Top are
+          In Range, drag to orbit, scroll to zoom and double-click to reset. Side and Top are
           orthographic. Side stretches height for readability. The flag, ball marker and tracer are
           enlarged. The terrain beyond the grid is decorative.
         </p>
