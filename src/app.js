@@ -1,0 +1,397 @@
+import {
+  createElement,
+  BookOpen,
+  Download,
+  Play,
+  Pause,
+  SlidersHorizontal,
+  RotateCcw,
+  Box,
+  Maximize,
+  Minimize,
+  Wind,
+  Scan,
+  ChevronDown,
+  Pin,
+  PinOff,
+  Orbit,
+  X,
+  MoveHorizontal,
+  MoveVertical,
+  Timer,
+  Target,
+  Route,
+} from 'lucide'
+import { simulate, initial, clubs, surfaces, limits, foot, mph, sample } from './physics.js'
+import { createScene } from './scene.js'
+import { csv } from './export.js'
+const $ = (id) => document.getElementById(id)
+const icons = {
+  book: BookOpen,
+  download: Download,
+  play: Play,
+  pause: Pause,
+  settings: SlidersHorizontal,
+  restart: RotateCcw,
+  box: Box,
+  expand: Maximize,
+  shrink: Minimize,
+  wind: Wind,
+  focus: Scan,
+  chevron: ChevronDown,
+  pin: Pin,
+  unpin: PinOff,
+  orbit: Orbit,
+  close: X,
+  carry: MoveHorizontal,
+  total: Route,
+  height: MoveVertical,
+  hang: Timer,
+  offline: Target,
+}
+function icon(name) {
+  const el = createElement(icons[name])
+  el.setAttribute('aria-hidden', 'true')
+  el.setAttribute('stroke-width', '1.8')
+  return el
+}
+for (const el of document.querySelectorAll('[data-icon]')) el.replaceWith(icon(el.dataset.icon))
+const scene = createScene($('range'), () => {
+  $('orbitHint').hidden = true
+})
+const settings = { ...initial }
+let shot,
+  pin = null,
+  view = '3D',
+  time = 0,
+  playing = false,
+  frame = 0,
+  last = 0,
+  preview = true
+const fields = {
+  speed: ['Ball speed', 'mph'],
+  loft: ['Launch angle', '°'],
+  direction: ['Launch direction', '°'],
+  spin: ['Spin rate', 'rpm'],
+  axis: ['Spin axis', '°'],
+  wind: ['Wind speed', 'mph'],
+  bearing: ['Wind toward', '°'],
+  gravity: ['Gravity', 'm/s²'],
+  drag: ['Drag strength', '%'],
+  lift: ['Lift strength', '%'],
+  decay: ['Spin decay', '%/s'],
+}
+const edits = {}
+const controls = {
+  launch: ['speed', 'loft', 'direction', 'spin', 'axis'],
+  conditions: ['wind', 'bearing', 'surface', 'gravity'],
+  physics: ['engine', 'drag', 'lift', 'decay'],
+}
+const paint = (input) =>
+  input.style.setProperty(
+    '--val',
+    (100 * (+input.value - input.min)) / (+input.max - input.min) + '%',
+  )
+function option(select, items) {
+  for (const name of items) select.add(new Option(name, name))
+}
+option($('club'), Object.keys(clubs))
+const custom = new Option('Custom shot', 'custom')
+custom.disabled = true
+$('club').add(custom)
+$('club').onchange = () => {
+  const [speed, loft, spin] = clubs[$('club').value]
+  Object.assign(settings, { speed, loft, spin, direction: 0, axis: 0 })
+  update()
+}
+for (const [panel, keys] of Object.entries(controls))
+  for (const key of keys) {
+    const block = document.createElement('div')
+    $(panel).append(block)
+    if (key === 'engine' || key === 'surface') {
+      block.className = 'labeled'
+      block.innerHTML =
+        '<label for="' +
+        key +
+        '">' +
+        (key === 'engine' ? 'Flight engine' : 'Landing surface') +
+        '</label><div class="selectrow"><select id="' +
+        key +
+        '"></select></div>'
+      block.lastChild.append(icon('chevron'))
+      const sel = $(key)
+      option(sel, key === 'engine' ? ['Dimple', 'Cannon'] : Object.keys(surfaces))
+      sel.onchange = () => {
+        settings[key] = sel.value
+        update()
+      }
+      edits[key] = () => {
+        sel.value = settings[key]
+      }
+      continue
+    }
+    const [label, unit] = fields[key],
+      [min, max, step] = limits[key]
+    block.innerHTML =
+      '<div class="fieldhead"><label for="' +
+      key +
+      '">' +
+      label +
+      '</label><div class="value"><input type="number" inputmode="decimal" aria-label="' +
+      label +
+      ' in ' +
+      unit +
+      '"><span class="unit">' +
+      unit +
+      '</span></div></div><input type="range" id="' +
+      key +
+      '">'
+    const slider = $(key),
+      number = block.querySelector('input[type=number]')
+    Object.assign(slider, { min, max, step })
+    Object.assign(number, { min, max, step: 'any' })
+    if (key === 'gravity') number.style.width = '76px'
+    number.onfocus = () => number.select()
+    number.onkeydown = (e) => {
+      if (e.key === 'Enter') number.blur()
+      if (e.key === 'Escape') {
+        number.value = settings[key]
+        number.blur()
+      }
+    }
+    number.onchange = () => {
+      if (number.value === '') {
+        number.value = settings[key]
+        return
+      }
+      settings[key] = Math.max(min, Math.min(max, Number(number.value)))
+      update()
+    }
+    slider.oninput = () => {
+      settings[key] = Number(slider.value)
+      update()
+    }
+    edits[key] = () => {
+      number.value = settings[key]
+      slider.value = settings[key]
+      paint(slider)
+      slider.setAttribute('aria-valuetext', number.value + ' ' + unit)
+    }
+  }
+function tip(id, content) {
+  const p = document.createElement('p')
+  p.className = 'tip'
+  p.innerHTML = content
+  $(id).append(p)
+}
+tip(
+  'conditions',
+  'Wind blows toward the selected angle. 0° is a tailwind, ±180° a headwind and +90° pushes right. The landing surface changes bounce and roll.',
+)
+tip(
+  'physics',
+  'Both engines use the same forces. Pin a shot and switch engines to compare their calculations. Set lift and drag to zero to isolate gravity in flight.',
+)
+const metrics = {
+  carry: ['Carry', 'yd'],
+  total: ['Total', 'yd'],
+  height: ['Apex', 'ft'],
+  hang: ['Hang time', 's'],
+  offline: ['Offline', 'yd'],
+}
+function results() {
+  $('metrics').replaceChildren()
+  for (const [k, [label, unit]] of Object.entries(metrics)) {
+    const item = document.createElement('div')
+    item.className = 'metric'
+    const value = (s) => {
+      const n = s[k],
+        direction = k === 'offline' && Math.abs(n) >= 0.05 ? (n > 0 ? ' R' : ' L') : ''
+      return [Math.abs(n).toFixed(k === 'hang' ? 2 : 1), unit + direction]
+    }
+    const [val, u] = value(shot)
+    item.innerHTML =
+      '<label>' + label + '</label><strong>' + val + '<small>' + u + '</small></strong>'
+    item.firstChild.prepend(icon(k))
+    if (pin) {
+      const p = document.createElement('div')
+      p.className = 'pinned'
+      p.textContent = value(pin).join(' ')
+      item.append(p)
+    }
+    $('metrics').append(item)
+  }
+  $('reference').hidden = $('comparison').hidden = !pin
+  if (pin) {
+    const changes = Object.keys(settings).filter((k) => pin.input[k] !== settings[k])
+    const diff = shot.carry - pin.carry
+    $('comparison').textContent = changes.length
+      ? (diff > 0 ? '+' : '') +
+        diff.toFixed(1) +
+        ' yd carry · ' +
+        changes
+          .map((k) => {
+            const [label, u] = fields[k] || [k === 'engine' ? 'Engine' : 'Surface', '']
+            return label + ' ' + pin.input[k] + ' → ' + settings[k] + u
+          })
+          .join(' · ')
+      : 'Shot pinned. Change a setting to compare both paths.'
+  }
+  $('pin').replaceChildren(icon(pin ? 'unpin' : 'pin'), pin ? 'Unpin' : 'Pin shot')
+}
+function pause() {
+  playing = false
+  cancelAnimationFrame(frame)
+  $('toggle').replaceChildren(icon('play'))
+  $('toggle').setAttribute('aria-label', 'Play')
+  $('launchShot').replaceChildren(icon('play'), 'Play shot')
+}
+const clock = (value) => value.toFixed(2) + ' s'
+function seek(n, full = false) {
+  time = Math.min(shot.end.t, Math.max(0, n))
+  preview = full
+  $('time').value = time
+  paint($('time'))
+  $('elapsed').textContent = clock(time)
+  $('time').setAttribute('aria-valuetext', clock(time))
+  $('readout').hidden = full
+  $('orbitHint').hidden = view !== '3D' || !full
+  if (!full) {
+    const q = sample(shot.path, time)
+    const stage =
+      time >= shot.end.t ? 'Rest' : time < shot.hang ? 'Flight' : q.z > 0.001 ? 'Bounce' : 'Roll'
+    $('readout').textContent =
+      stage +
+      ' · ' +
+      (stage === 'Rest' ? 0 : q.speed / mph).toFixed(1) +
+      ' mph · ' +
+      (q.z / foot).toFixed(1) +
+      ' ft'
+  }
+  scene.draw(full ? null : time)
+}
+function update() {
+  pause()
+  for (const sync of Object.values(edits)) sync()
+  const values = [settings.speed, settings.loft, settings.spin]
+  $('club').value =
+    (settings.direction === 0 &&
+      settings.axis === 0 &&
+      Object.keys(clubs).find((club) => clubs[club].every((value, i) => value === values[i]))) ||
+    'custom'
+  try {
+    shot = simulate(settings)
+  } catch (error) {
+    $('warning').hidden = false
+    $('warning').textContent = error.message
+    $('display').inert = true
+    $('metrics').replaceChildren()
+    $('display').style.opacity = '.25'
+    for (const id of ['launchShot', 'pin', 'export']) $(id).disabled = true
+    return
+  }
+  $('display').inert = false
+  $('display').style.opacity = ''
+  $('warning').hidden = true
+  for (const id of ['launchShot', 'pin', 'export']) $(id).disabled = false
+  $('windinfo').lastElementChild.textContent =
+    'Wind ' + settings.wind + ' mph' + (settings.wind ? ' · ' + settings.bearing + '°' : '')
+  results()
+  $('time').max = shot.end.t
+  $('duration').textContent = clock(shot.end.t)
+  scene.show(shot, pin)
+  seek(0, true)
+}
+function animate(now) {
+  const delta = ((now - last) / 1000) * Number($('playbackSpeed').value)
+  last = now
+  seek(time + delta)
+  if (time >= shot.end.t) pause()
+  else frame = requestAnimationFrame(animate)
+}
+function play(fromStart) {
+  if (playing && !fromStart) {
+    pause()
+    return
+  }
+  if (fromStart || preview || time >= shot.end.t) seek(0)
+  cancelAnimationFrame(frame)
+  playing = true
+  last = performance.now()
+  $('toggle').replaceChildren(icon('pause'))
+  $('toggle').setAttribute('aria-label', 'Pause')
+  $('launchShot').replaceChildren(icon('pause'), 'Pause shot')
+  frame = requestAnimationFrame(animate)
+  if (window.innerWidth <= 960 && !document.body.classList.contains('expanded'))
+    $('display').scrollIntoView({ block: 'start' })
+}
+$('toggle').onclick = $('launchShot').onclick = () => play(false)
+$('replay').onclick = () => play(true)
+$('time').oninput = () => {
+  pause()
+  seek(+$('time').value)
+}
+$('pin').onclick = () => {
+  pin = pin ? null : shot
+  update()
+}
+$('reset').onclick = () => {
+  Object.assign(settings, initial)
+  $('club').selectedIndex = 0
+  scene.reset()
+  update()
+}
+for (const el of $('tabs').children)
+  el.onclick = () => {
+    for (const item of $('tabs').children) {
+      item.setAttribute('aria-pressed', item === el)
+      $(item.dataset.panel).hidden = item !== el
+    }
+  }
+for (const el of $('views').children)
+  el.onclick = () => {
+    for (const item of $('views').children) item.setAttribute('aria-pressed', item === el)
+    view = el.dataset.view
+    scene.view(view)
+    $('orbitHint').hidden = view !== '3D' || !preview
+  }
+$('home').onclick = () => {
+  scene.reset()
+  $('orbitHint').hidden = view !== '3D' || !preview
+}
+$('expand').onclick = () => {
+  const expanded = document.body.classList.toggle('expanded')
+  $('expand').replaceChildren(icon(expanded ? 'shrink' : 'expand'))
+  $('expand').title = expanded ? 'Exit expanded view' : 'Expand view'
+  $('expand').setAttribute('aria-label', $('expand').title)
+  for (const el of document.querySelectorAll('header,aside,.results')) el.inert = expanded
+}
+$('guide').onclick = () => {
+  pause()
+  $('notes').showModal()
+}
+$('close').onclick = () => $('notes').close()
+$('notes').onclick = (e) => {
+  if (e.target === $('notes')) $('notes').close()
+}
+document.onkeydown = (e) => {
+  if (e.key === 'Escape' && document.body.classList.contains('expanded')) $('expand').click()
+  if (
+    e.code === 'Space' &&
+    !e.repeat &&
+    !$('notes').open &&
+    !$('display').inert &&
+    ['BODY', 'CANVAS'].includes(e.target.tagName)
+  ) {
+    e.preventDefault()
+    play(false)
+  }
+}
+$('export').onclick = () => {
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(new Blob([csv(shot, pin)], { type: 'text/csv' }))
+  link.download = pin ? 'arc-lab-comparison.csv' : 'arc-lab-shot.csv'
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+}
+update()
