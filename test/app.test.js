@@ -3,12 +3,14 @@ import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { readFileSync } from 'node:fs'
 import { createApp } from '../server.js'
+import { deliveryLimits } from '../src/impact.js'
 import { limits } from '../src/physics.js'
 test('Static elements and generated controls have distinct IDs', () => {
   const html = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8')
   const ids = [
     ...Array.from(html.matchAll(/ id="([^"]+)"/g), (m) => m[1]),
     ...Object.keys(limits),
+    ...Object.keys(deliveryLimits),
     'surface',
     'engine',
   ]
