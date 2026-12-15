@@ -4,6 +4,7 @@ import { ballAt, worldPoint, swingFor, phaseAt, address } from './motion.js'
 import { course } from './course.js'
 import { golfer } from './golfer.js'
 import { CameraRig, bindControls } from './camera.js'
+import { lime, blue } from '../theme.js'
 
 const $ = (id) => document.getElementById(id)
 function trace(scene, color) {
@@ -66,8 +67,8 @@ export function createStudio(canvas, onSpace) {
   )
   shade.rotation.x = -Math.PI / 2
   scene.add(shade)
-  const current = trace(scene, 0xc4ff65),
-    reference = trace(scene, 0x58bcff)
+  const current = trace(scene, lime),
+    reference = trace(scene, blue)
   const rig = new CameraRig()
   let shot,
     swing,

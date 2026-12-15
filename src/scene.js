@@ -1,9 +1,8 @@
 import { targetPoint } from './summary.js'
 import { yard, foot, sample } from './physics.js'
+import { lime, blue, amber } from './theme.js'
 
-const lime = '#bcfa78',
-  blue = '#86cbff',
-  white = '#f1faf6',
+const white = '#fafafa',
   tau = Math.PI * 2
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 function line(ctx, points, color, width = 1, dash = []) {
@@ -57,11 +56,11 @@ function hill(x) {
   )
 }
 function horizon(c, w, h, base, rotation) {
-  c.fillStyle = gradient(c, 0, base, ['#0f191f', '#152b35', '#315358'])
+  c.fillStyle = gradient(c, 0, base, ['#1b1b1b', '#222222', '#3b3b3b'])
   c.fillRect(0, 0, w, h)
   const rng = random(39)
-  for (let i = 0; i < 140; i++) dot(c, [rng() * w, rng() * base], rng() * 0.75, '#d2edff40')
-  const colors = ['#29444b', '#223e43', '#19363a', '#122b2c']
+  for (let i = 0; i < 140; i++) dot(c, [rng() * w, rng() * base], rng() * 0.75, '#ffffff30')
+  const colors = ['#303030', '#292929', '#222222', '#1a1a1a']
   colors.forEach((color, i) => {
     const path = [],
       start = base - h * (0.15 - i * 0.046)
@@ -147,7 +146,7 @@ function camera(shots, w, h, view, yaw, pitch, zoom, goal) {
     const [u, v] = relative(x, y, z)
     return [ox + u * vx, oy + v * vy]
   }
-  return { project, span, scale, vx, vy, oy }
+  return { project, span, scale, vx, vy, oy, perspective: !side && !top }
 }
 function tickSize(n) {
   const step = 10 ** Math.floor(Math.log10(n))
@@ -158,7 +157,7 @@ function terrain(c, w, h, cam, yaw, pitch) {
   const { project: p, span: d, scale, oy } = cam
   const base = clamp(oy - scale * d * Math.sin(pitch) * 0.33, h * 0.22, h * 0.53)
   horizon(c, w, h, base, yaw)
-  c.fillStyle = gradient(c, base - h * 0.03, h, ['#17303100', '#18392e', '#15372a', '#10221f'])
+  c.fillStyle = gradient(c, base - h * 0.03, h, ['#1e1e1e00', '#242424', '#1f1f1f', '#121212'])
   c.fillRect(0, base - h * 0.03, w, h)
   const fade = h * 0.11
   c.save()
@@ -175,11 +174,11 @@ function terrain(c, w, h, cam, yaw, pitch) {
     const x = ((i - 60) * d) / 36
     points.push([x, p(x, edge(x, -1)), p(x, edge(x, 1))])
   }
-  fill(c, [...points.map((row) => row[1]), ...points.map((row) => row[2]).reverse()], '#265c40cc')
+  fill(c, [...points.map((row) => row[1]), ...points.map((row) => row[2]).reverse()], '#383838cc')
   for (let i = 0; i < points.length - 1; i += 2) {
     const [, l, r] = points[i],
       [, nl, nr] = points[i + 1]
-    fill(c, [l, r, nr, nl], '#a1db9b0b')
+    fill(c, [l, r, nr, nl], '#ffffff08')
   }
   const mesh = (x, y) => {
     const r = Math.abs(y) / d
@@ -194,14 +193,14 @@ function terrain(c, w, h, cam, yaw, pitch) {
   for (let j = -38; j <= 38; j++) {
     const row = []
     for (let i = -39; i <= 91; i++) row.push(mesh((i * d) / 34, (j * d) / 34))
-    line(c, row, '#79b79540', 0.7)
+    line(c, row, '#ffffff17', 0.7)
   }
   for (let i = -39; i <= 91; i++) {
     const col = []
     for (let j = -38; j <= 38; j++) col.push(mesh((i * d) / 34, (j * d) / 34))
-    line(c, col, '#79b79540', 0.7)
+    line(c, col, '#ffffff17', 0.7)
   }
-  c.fillStyle = gradient(c, base - 12, base + fade, ['#122b2c', '#153330a0', '#15333000'])
+  c.fillStyle = gradient(c, base - 12, base + fade, ['#1a1a1a', '#1e1e1ea0', '#1e1e1e00'])
   c.fillRect(0, base - 12, w, fade + 12)
   c.restore()
 }
@@ -211,7 +210,7 @@ function axes(c, w, h, view, cam) {
   const unit = tickSize(span / yard / 6.8),
     width = span * 0.115
   if (view !== '3D') {
-    c.fillStyle = gradient(c, 0, h, ['#101d23', '#142a2d', '#101e20'])
+    c.fillStyle = gradient(c, 0, h, ['#161616', '#1e1e1e', '#141414'])
     c.fillRect(0, 0, w, h)
     const size = (unit * yard * vx) / 2
     for (let x = p(0)[0] % size; x < w; x += size)
@@ -221,7 +220,7 @@ function axes(c, w, h, view, cam) {
           [x, 0],
           [x, h],
         ],
-        '#6d9da52b',
+        '#ffffff12',
       )
     if (view === 'Top') {
       for (let y = oy % size; y < h; y += size)
@@ -231,7 +230,7 @@ function axes(c, w, h, view, cam) {
             [0, y],
             [w, y],
           ],
-          '#6d9da52b',
+          '#ffffff12',
         )
     } else {
       const dh = tickSize(h / vy / foot / 6)
@@ -243,11 +242,11 @@ function axes(c, w, h, view, cam) {
             [0, y],
             [w, y],
           ],
-          '#6d9da52b',
+          '#ffffff12',
         )
-        if (y > 78) text(c, ht + ' ft', Math.max(21, w * 0.055), y - 4, '#a2bec0', w > 500 ? 11 : 9)
+        if (y > 78) text(c, ht + ' ft', Math.max(21, w * 0.055), y - 4, '#9c9c9c', w > 500 ? 11 : 9)
       }
-      c.fillStyle = '#28533966'
+      c.fillStyle = '#33333366'
       c.fillRect(0, oy, w, h - oy)
     }
   }
@@ -263,15 +262,15 @@ function axes(c, w, h, view, cam) {
             [lx, h * 0.78],
           ]
         : [p(x, -width * 0.82), p(x, width * 0.77)]
-    line(c, [a, b], yards === 0 ? '#c8e3d8a0' : '#bdd9cc64', 1, [4, 5])
+    line(c, [a, b], yards === 0 ? '#ffffff90' : '#ffffff48', 1, [4, 5])
     const tx = view === '3D' ? lx + 5 : lx,
       ty = view === 'Top' ? h * 0.83 : ly + 18
     if (tx < 15 || tx > w - 15 || ty > h - 34 || ty < 63) continue
     if (!yards && view === '3D') continue
     if (tiny && yards % (2 * unit) !== 0) continue
-    text(c, yards + (tiny ? '' : ' yd'), tx, ty, '#c1d5cd', tiny ? 9 : 11)
+    text(c, yards + (tiny ? '' : ' yd'), tx, ty, '#b4b4b4', tiny ? 9 : 11)
   }
-  line(c, [p(0), p(span * 1.35)], '#e0efde89', 1.25, [5, 6])
+  line(c, [p(0), p(span * 1.35)], '#ffffff70', 1.25, [5, 6])
   if (view === '3D') {
     const target = unit * Math.round(span / yard / unit) * yard
     const [x, y] = p(target, width * 0.35)
@@ -284,7 +283,7 @@ function axes(c, w, h, view, cam) {
           [x, y],
           [x, top],
         ],
-        '#fff6e2',
+        '#f4f4f4',
         1.25,
       )
       fill(
@@ -294,9 +293,9 @@ function axes(c, w, h, view, cam) {
           [x + size * 0.45, top + size * 0.13],
           [x, top + size * 0.26],
         ],
-        '#ff8664',
+        '#ff5a36',
       )
-      dot(c, [x, y], 1.6, '#ffefe0')
+      dot(c, [x, y], 1.6, '#f4f4f4')
     }
   }
 }
@@ -321,7 +320,7 @@ function trail(c, cam, shot, limit, color, pin) {
     add(q)
   }
   if (limit < shot.end.t) add(sample(path, limit))
-  if (!pin) line(c, ground, '#d4ffc05c', 1, [3, 5])
+  if (!pin) line(c, ground, lime + '5c', 1, [3, 5])
   line(c, roll, color, 2, [3, 4])
   c.save()
   c.shadowBlur = pin ? 4 : 9
@@ -330,6 +329,12 @@ function trail(c, cam, shot, limit, color, pin) {
   c.restore()
   if (limit >= first.t) {
     const [x, y] = projectPoint(cam, first)
+    if (!pin && cam.perspective) {
+      c.fillStyle = color + '1f'
+      c.beginPath()
+      c.ellipse(x, y, 30, 13, 0, 0, tau)
+      c.fill()
+    }
     c.beginPath()
     c.ellipse(x, y, 9, 4, 0, 0, tau)
     c.strokeStyle = color
@@ -344,8 +349,8 @@ function apexLabel(c, w, h, cam, shot) {
   const q = shot.apex,
     [x, y] = projectPoint(cam, q)
   const ground = cam.project(q.x, q.y)
-  line(c, [[x, y], ground], '#cbeac096', 1, [3, 5])
-  dot(c, ground, 2, '#bdd4bb')
+  line(c, [[x, y], ground], '#ffffff80', 1, [3, 5])
+  dot(c, ground, 2, '#c9c9c9')
   dot(c, [x, y], 6, lime + '37')
   dot(c, [x, y], 3, lime)
   const tiny = w < 540,
@@ -355,11 +360,9 @@ function apexLabel(c, w, h, cam, shot) {
     by = Math.max(6, y - bh - 14)
   if (y < 92 && (x < 250 || x > w - 110)) return
   c.beginPath()
-  c.roundRect(bx, by, bw, bh, 7)
-  c.fillStyle = '#111f22ec'
+  c.roundRect(bx, by, bw, bh, bh / 2)
+  c.fillStyle = '#2a2a2af2'
   c.fill()
-  c.strokeStyle = '#b8d5c343'
-  c.stroke()
   text(
     c,
     'Apex  ' + shot.height.toFixed(1) + ' ft',
@@ -375,8 +378,8 @@ function ball(c, cam, q, r) {
   dot(c, [x, y], r + 3, '#ffffff24')
   const g = c.createRadialGradient(x - r * 0.32, y - r * 0.42, 0, x, y, r)
   g.addColorStop(0, '#fff')
-  g.addColorStop(0.55, '#f6faf9')
-  g.addColorStop(1, '#b2c5bd')
+  g.addColorStop(0.55, '#f7f7f7')
+  g.addColorStop(1, '#bdbdbd')
   dot(c, [x, y], r, g)
 }
 
@@ -407,7 +410,7 @@ export function createScene(canvas, onCamera) {
     cam = camera([current, pinned].filter(Boolean), w, h, view, yaw, pitch, zoom, goal)
     if (view === '3D') terrain(bc, w, h, cam, yaw, pitch)
     axes(bc, w, h, view, cam)
-    bc.fillStyle = gradient(bc, h * 0.77, h, ['#0b131500', '#0b131595'])
+    bc.fillStyle = gradient(bc, h * 0.77, h, ['#10101000', '#10101095'])
     bc.fillRect(0, h * 0.77, w, h * 0.23)
     if (pinned) trail(bc, cam, pinned, Infinity, blue, true)
     draw(time)
@@ -421,7 +424,7 @@ export function createScene(canvas, onCamera) {
     const preview = t === null
     if (!preview) {
       const ghost = current.path.map((q) => projectPoint(cam, q))
-      line(ctx, ghost, '#d2f8b846', 1.2, [4, 6])
+      line(ctx, ghost, lime + '46', 1.2, [4, 6])
     }
     trail(ctx, cam, current, preview ? Infinity : t, lime, false)
     if (goal) {
@@ -429,10 +432,10 @@ export function createScene(canvas, onCamera) {
       ctx.save()
       ctx.translate(x, y)
       ctx.rotate(Math.PI / 4)
-      ctx.strokeStyle = '#131717'
+      ctx.strokeStyle = '#141414'
       ctx.lineWidth = 4
       ctx.strokeRect(-5, -5, 10, 10)
-      ctx.strokeStyle = '#ffd38b'
+      ctx.strokeStyle = amber
       ctx.lineWidth = 2
       ctx.strokeRect(-5, -5, 10, 10)
       ctx.restore()

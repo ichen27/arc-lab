@@ -85,8 +85,8 @@ function arrow(deg, color, reach, start = 0, dashed = false) {
 function sector(a, b) {
   const r = Math.min(148, distance(a, 148), distance(b, 148))
   const point = (t) => [r * Math.cos(t * rad), r * Math.sin(t * rad)].join(' ')
-  return `<path d="M0 0L${point(a)}A${r} ${r} 0 0 ${b > a ? 1 : 0} ${point(b)}Z" fill="#d6f3ff15"/>
-  <path d="M${point(a)}A${r} ${r} 0 0 ${b > a ? 1 : 0} ${point(b)}" stroke="#dee8eebb" stroke-width="1.8" fill="none"/>`
+  return `<path d="M0 0L${point(a)}A${r} ${r} 0 0 ${b > a ? 1 : 0} ${point(b)}Z" fill="#ffffff14"/>
+  <path d="M${point(a)}A${r} ${r} 0 0 ${b > a ? 1 : 0} ${point(b)}" stroke="#ffffffaa" stroke-width="1.8" fill="none"/>`
 }
 function clubShape(sideView, isWood) {
   if (isWood)
@@ -109,25 +109,25 @@ function figure(id, d, shot) {
   return `<svg viewBox="-205 -92 500 184" aria-hidden="true" class="projection">
    <defs>
      <radialGradient id="${id}Ball" cx=".3" cy=".24" r=".8">
-       <stop stop-color="white"/><stop offset=".45" stop-color="#f5f8fc"/><stop offset=".85" stop-color="#b1c1cc"/><stop offset="1" stop-color="#6d8395"/>
+       <stop stop-color="white"/><stop offset=".45" stop-color="#f6f6f6"/><stop offset=".85" stop-color="#bdbdbd"/><stop offset="1" stop-color="#7a7a7a"/>
      </radialGradient>
-     <pattern id="${id}Dimples" width="7" height="8" patternUnits="userSpaceOnUse"><g fill="#345064" opacity=".17"><circle cx="1.5" cy="2" r="1.4"/><circle cx="5" cy="6" r="1.4"/></g></pattern>
+     <pattern id="${id}Dimples" width="7" height="8" patternUnits="userSpaceOnUse"><g fill="#444444" opacity=".17"><circle cx="1.5" cy="2" r="1.4"/><circle cx="5" cy="6" r="1.4"/></g></pattern>
      <linearGradient id="${id}Head" x1="0" y1="0" x2=".9" y2=".3">
-       <stop stop-color="#869ba8"/><stop offset=".26" stop-color="#e4eff6"/><stop offset=".56" stop-color="#596871"/><stop offset=".8" stop-color="#94a5b0"/><stop offset="1" stop-color="#47535c"/>
+       <stop stop-color="#969696"/><stop offset=".26" stop-color="#ececec"/><stop offset=".56" stop-color="#606060"/><stop offset=".8" stop-color="#9e9e9e"/><stop offset="1" stop-color="#4d4d4d"/>
      </linearGradient>
    </defs>
-   <path d="M-198 0H286M0 -84V84" fill="none" stroke="#9cafba" opacity=".56" stroke-dasharray="4 6"/>
+   <path d="M-198 0H286M0 -84V84" fill="none" stroke="#a8a8a8" opacity=".56" stroke-dasharray="4 6"/>
    ${sector(face, path)}
-   ${arrow(path, '#71c1ff', 278, -distance(path, 191))}
+   ${arrow(path, 'var(--blue)', 278, -distance(path, 191))}
    <g transform="rotate(${face}) translate(0 ${shift})">
-     <path d="${shaft}" stroke="#586670" stroke-width="10"/>
-     <path d="${shaft}" stroke="#c6d0d4" stroke-width="3"/>
-     <path d="${shape}" fill="url(#${id}Head)" stroke="#d4e0e6" stroke-width="1.3"/>
-     <path d="M-25 -${half}V${half}" stroke="#e1edf1" stroke-width="2"/>
-     <path d="M-21 -${half}V${half}" stroke="#ffa678" stroke-width="3"/>
+     <path d="${shaft}" stroke="#5e5e5e" stroke-width="10"/>
+     <path d="${shaft}" stroke="#cdcdcd" stroke-width="3"/>
+     <path d="${shape}" fill="url(#${id}Head)" stroke="#dcdcdc" stroke-width="1.3"/>
+     <path d="M-25 -${half}V${half}" stroke="#ebebeb" stroke-width="2"/>
+     <path d="M-21 -${half}V${half}" stroke="var(--amber)" stroke-width="3"/>
    </g>
-   ${arrow(face, '#ffa678', 232)}
-   ${shot ? arrow(launch, '#bcf778', 195, 0, true) : ''}
+   ${arrow(face, 'var(--amber)', 232)}
+   ${shot ? arrow(launch, 'var(--lime)', 195, 0, true) : ''}
    <circle r="20" fill="url(#${id}Ball)"/><circle r="19.8" fill="url(#${id}Dimples)"/>
   </svg>`
 }
