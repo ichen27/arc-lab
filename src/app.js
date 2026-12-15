@@ -1,3 +1,4 @@
+import { engineSummary, windLabel } from './engine-summary.js'
 import {
   createElement,
   BookOpen,
@@ -533,8 +534,7 @@ async function update(frozen = null, changed = true, sourceOverride) {
   $('display').style.opacity = ''
   $('warning').hidden = true
   for (const id of ['launchShot', 'pin', 'export']) $(id).disabled = false
-  $('windinfo').lastElementChild.textContent =
-    'Wind ' + settings.wind + ' mph' + (settings.wind ? ' · ' + settings.bearing + '°' : '')
+  $('windinfo').lastElementChild.textContent = windLabel(settings.wind, settings.bearing)
   results()
   library.refresh(changed)
   syncTimeline()
@@ -930,20 +930,8 @@ function engineMode(experiment) {
   $('engineLab').textContent = experiment ? 'Edit in Physics Lab' : 'Physics Lab'
   $('engineInfo').hidden = !experiment
   if (!experiment) return
-  const { settings: o, delivery: d } = experiment
   $('engineInfo').textContent = [
-    d.club + ' · ' + (o.body ? 'Torque-driven swing' : 'Direct delivery'),
-    'Strike ' + d.side.toFixed(1) + ' mm across, ' + d.height.toFixed(1) + ' mm up',
-    'Head mass ' + o.headMassScale + '% · Inertia ' + o.moiScale + '%',
-    'Core ' + o.core + '% · Cover ' + o.cover + '%',
-    o.temperature +
-      ' °C · ' +
-      o.humidity +
-      '% RH · ' +
-      (o.pressure ? o.pressure + ' hPa' : o.altitude + ' m'),
-    o.wind + ' mph wind toward ' + o.bearing + '°',
-    o.surface + ' · ' + o.grade + '% grade',
-    'Replay height is clearance above the slope.',
+    engineSummary(experiment),
     globalThis.DimpleEngine
       ? 'Save test to keep these settings and paths.'
       : 'Frozen replay. Open the shared engine to edit this test.',
