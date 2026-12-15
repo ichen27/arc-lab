@@ -2409,3 +2409,151 @@ a {
     padding: 5px 8px;
   }
 }
+
+/* The model viewer uses the same Unity canvas, with only inspection controls. */
+.portrait #transport,
+.portrait #launchData {
+  display: none;
+}
+#portraitControls,
+.portraitCameras {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+#portraitControls {
+  width: 100%;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+#cinema #leavePortrait {
+  margin-left: auto;
+  color: var(--bright);
+  background: var(--line);
+}
+#events {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+#showPortrait {
+  border: 1px solid #ffffff22;
+}
+@media (max-width: 600px) {
+  #portraitControls {
+    justify-content: center;
+  }
+  #cinema #leavePortrait {
+    margin-left: 0;
+  }
+
+  #cinema #events {
+    row-gap: 0;
+  }
+}
+
+.viewingModel .results,
+.viewingModel .setup,
+.viewingModel #saveTest,
+.viewingModel #export {
+  display: none;
+}
+#portraitNotes {
+  display: flex;
+  flex-direction: column;
+  padding: var(--pad);
+  gap: 24px;
+  color: var(--quiet);
+  font-size: 14px;
+  line-height: 1.55;
+}
+#portraitNotes > div + div {
+  border-top: 1px solid var(--line);
+  padding-top: 21px;
+}
+#portraitNotes > div:last-child {
+  margin-top: auto;
+}
+#portraitNotes h2 {
+  margin: 8px 0 12px;
+  font-size: clamp(26px, 2.4vw, 36px);
+  line-height: 1.2;
+  letter-spacing: -0.04em;
+  color: var(--bright);
+}
+#portraitNotes h3 {
+  font-size: 16px;
+  color: var(--bright);
+  margin: 0 0 8px;
+  letter-spacing: -0.025em;
+}
+#portraitNotes .year {
+  color: var(--lime);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  font-size: 11px;
+  text-transform: uppercase;
+}
+#portraitNotes a {
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  color: var(--bright);
+  text-decoration: none;
+}
+#portraitNotes a span {
+  margin-left: auto;
+  color: var(--quiet);
+}
+#portraitNotes a:hover {
+  text-decoration: underline;
+}
+#portraitNotes .modelFile,
+#portraitNotes #ironStudy {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  margin-top: 18px;
+  padding: 12px 15px;
+  font-weight: 600;
+}
+#portraitNotes #ironStudy {
+  justify-content: center;
+  background: var(--lime);
+  color: #142215;
+}
+#portraitNotes svg {
+  height: 16px;
+  width: 16px;
+}
+@media (max-width: 960px) {
+  body.viewingModel:not(.expanded) .portrait #scene {
+    height: clamp(375px, 55svh, 640px);
+  }
+  #portraitNotes {
+    gap: 16px;
+  }
+}
+@media (max-width: 520px) {
+  #cinema #events {
+    display: grid;
+    grid-template-columns: repeat(7, auto);
+    width: 100%;
+    justify-content: space-evenly;
+  }
+  #cinema #events button {
+    padding-inline: 3px;
+  }
+  #events #prev {
+    grid-column: 3 / 4;
+  }
+  #events #next {
+    grid-column: 5 / 6;
+  }
+  #cinema .portraitCameras {
+    gap: 0;
+  }
+  #portraitControls {
+    gap: 4px;
+  }
+}

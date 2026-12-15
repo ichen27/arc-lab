@@ -16,12 +16,37 @@ function forward(yaw, pitch) {
 // Always evaluate from shot time. Seeking backwards, pausing and changing
 // playback speed therefore produce the same automatic camera at a given frame.
 export function framing(mode, shot, t, ratio) {
+  // These cameras inspect a fixed sculpture at the origin, independently of the shot.
+  if (mode === 'Portrait' || mode === 'Rear' || mode === 'Face') {
+    const detail = mode === 'Face'
+    const target = detail ? vec(0.075, 1.65, -0.082) : vec(0, 1.05, 0)
+    const offset =
+      mode === 'Rear'
+        ? vec(-3.36, 0.25, 0)
+        : detail
+          ? vec(0.89, 0.097, -0.17)
+          : vec(3.4, 0.19, -0.28)
+    return {
+      target,
+      offset: offset.multiplyScalar(
+        Math.max(ratio < 1.25 ? 1.2 : 1, (detail ? 0.9 : 0.57) / ratio),
+      ),
+    }
+  }
+  if (mode === 'Line')
+    return {
+      target: vec(0, 1.21, -0.68),
+      offset: vec(-3.79, 0, 0).multiplyScalar(Math.max(1, 0.85 / ratio)),
+    }
   const ball = ballAt(shot, t)
   const distance = ratio < 1.15 ? 1.26 : 1
   const center = vec(0.38, 0.97, -0.28)
   const tee = vec(-3.18, 1.45, 1.33).sub(center).multiplyScalar(distance)
   if (mode === 'Golfer')
-    return { target: vec(0.02, 0.99, -0.46), offset: vec(0.3, 0.12, 3.9).multiplyScalar(distance) }
+    return {
+      target: vec(0.02, 1.14, -0.55),
+      offset: vec(0, 0, 4.1).multiplyScalar(Math.max(1, 1.2 / ratio)),
+    }
   if (mode === 'Ball') return { target: ball, offset: vec(-0.38, 0.23, 0.82) }
   if (mode === 'Tee') return { target: center, offset: tee }
   const mix = smooth(t, 0, 1)
@@ -111,7 +136,7 @@ export class CameraRig {
   }
 }
 
-export function bindControls(canvas, rig, render, sync, onSpace) {
+export function bindControls(canvas, rig, render, sync, onSpace, canFly = () => true) {
   let request = 0,
     last = 0
   const down = new Set(),
@@ -166,7 +191,10 @@ export function bindControls(canvas, rig, render, sync, onSpace) {
     }
     if (!/^(Key[WASDEQ]|Shift(Left|Right)|Arrow(Left|Right|Up|Down))$/.test(e.code)) return
     e.preventDefault()
-    if (e.code.startsWith('Key')) free()
+    if (e.code.startsWith('Key')) {
+      if (!canFly()) return
+      free()
+    }
     start(e.code)
   }
   // Keep movement keys usable after pressing the transport controls.

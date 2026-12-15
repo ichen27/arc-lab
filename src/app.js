@@ -31,7 +31,7 @@ import { createScene } from './scene.js'
 import { profiles, stock, deliveryLimits, example, impactShot } from './impact.js'
 import { enableStrike, showStrike, drawImpact, strikeLabel } from './diagrams.js'
 import { createStudio } from './replay/studio.js'
-import { address, replayEnd, replayPreview } from './replay/motion.js'
+import { address, replayEnd, replayPreview, swingEvents } from './replay/motion.js'
 import { setupConditions, conditionDiff } from './conditions.js'
 import { setupLibrary } from './library.js'
 import { unpackShot } from '../packages/physics/contract.js'
@@ -372,6 +372,7 @@ function seek(n, full = false) {
   if (!inspect) scene.draw(full ? null : time)
 }
 function update(frozen = null, changed = true) {
+  studio?.leavePortrait()
   pause()
   for (const sync of Object.values(edits)) sync()
   const values = [settings.speed, settings.loft, settings.spin]
@@ -434,6 +435,7 @@ function animate(now) {
   else frame = requestAnimationFrame(animate)
 }
 function play(fromStart) {
+  studio?.leavePortrait()
   if (!shot) return
   if (inspect) setView(view)
   if (playing && !fromStart) {
@@ -458,7 +460,14 @@ $('time').oninput = () => {
   seek(+$('time').value)
 }
 function eventTimes() {
-  return { start: address, impact: 0, apex: shot.apex.t, landing: shot.hang, rest: endTime() }
+  return {
+    start: address,
+    ...swingEvents(shot),
+    impact: 0,
+    apex: shot.apex.t,
+    landing: shot.hang,
+    rest: endTime(),
+  }
 }
 function scrub(t) {
   if (!shot) return
@@ -491,13 +500,14 @@ for (const el of $('tabs').children)
     }
   }
 function setView(next) {
+  studio?.leavePortrait()
   const wasInspecting = inspect
   const wasStudio = inStudio()
   const isStudio = next === 'Studio'
   $('studioError').hidden = true
   if (isStudio && !studio) {
     try {
-      studio = createStudio($('course'), () => play(false))
+      studio = createStudio($('course'), () => play(false), pause)
     } catch (error) {
       $('studioError').textContent = error.message
       $('studioError').hidden = false
@@ -566,6 +576,25 @@ $('seeImpact').onclick = () => {
 }
 async function route() {
   const hash = location.hash
+  if (hash === '#woods-2019' || hash === '#iron-study') {
+    if (hash === '#iron-study') {
+      Object.assign(delivery, stock('8 Iron'))
+      $('profile').value = '8 Iron'
+    }
+    selectMode(true, true)
+    if (hash === '#woods-2019') {
+      if (globalThis.ARC_PORTRAIT) studio?.showPortrait()
+      else {
+        $('studioError').hidden = false
+        $('studioError').textContent = 'The 2019 model requires the Unity v2 player.'
+      }
+    } else if (inStudio()) {
+      studio.selectCamera('Line')
+      $('playbackSpeed').value = '.25'
+      scrub(swingEvents(shot).top)
+    }
+    return
+  }
   const direct = hash.match(/^#replay\/(archive-\d+|[a-f0-9-]{36}|example-\d+)$/)
   if (
     direct ||
