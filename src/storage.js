@@ -71,3 +71,19 @@ export async function predict(data, signal) {
     )
   }
 }
+
+export async function requestDelivery(delivery) {
+  if (!privateLibrary) throw Error('The delivery model requires the private library.')
+  try {
+    return await request('delivery', 'POST', { delivery })
+  } catch {
+    throw Error(
+      'Cannot predict this club delivery. Check the delivery ranges and private connection.',
+    )
+  }
+}
+
+export function requestAero() {
+  if (!privateLibrary) throw Error('Historical fit unavailable.')
+  return request('aero')
+}

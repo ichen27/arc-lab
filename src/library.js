@@ -366,6 +366,7 @@ export function setupLibrary({ pause, shots, restore, exit }) {
       schema: 'arc-lab/test-v1',
       name,
       notes,
+      ...(!modified && active?.experiment ? { experiment: active.experiment } : {}),
       source: reference?.prediction
         ? 'TrackMan prediction'
         : modified
@@ -489,6 +490,11 @@ export function setupLibrary({ pause, shots, restore, exit }) {
     refresh: (changed) => {
       if (changed && active) modified = true
       updateTitle()
+    },
+    showExperiment(test) {
+      sequence = []
+      imported = [test]
+      open(test, 'import-0')
     },
     active: () => active,
     restoreOriginal: () => open(active, selected),

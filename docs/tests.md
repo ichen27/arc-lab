@@ -1,5 +1,23 @@
 # Test library
 
+## Shared Dimple engine
+
+Open **Physics Lab** in a private deployment configured with the shared bundle, or use `#engine`. Select the club and shot, pin a baseline, adjust the swing or conditions and choose **Compare in Unity**. Use **Save test** to keep the settings and exact samples. **Edit in Physics Lab** restores the original pre-swing inputs. A launch without a known delivery requires choosing a new club preset. A new experiment has its own predicted reference. The recorded source stays in the library.
+
+| Display | Input to the shared flight solver |
+| --- | --- |
+| Blue | Launch from the selected swing, shaft and impact model |
+| Lime | Same ball speed, elevation and direction with predicted spin and axis |
+| Dashed orange | All five launch values from the [club-only estimate](delivery-model.md) |
+| Diamond | First landing predicted directly from the club, independent of the three flight calculations |
+
+The flight paths share weather and terrain. The marker is fixed for a given delivered club and uses historical range conditions. Changing an upstream swing input can move all four results. The gap to a prediction measures disagreement. Accuracy requires independent measured launches and landings. Recorded comparisons keep their measured labels. Ball-only prediction uses the older launch-conditioned estimate.
+
+The [source and iPhone build](https://github.com/ichen27/golf-launch-monitor-ios/tree/main/course/engine) share an executable browser bundle. Build it with `node course/engine/build.js` after installing the course dependencies in that checkout. Add `--engine=/absolute/path/to/examples/engine/engine.js` to the **private** server command and install the private delivery fit in the data directory. The optional `aero.json` contains numeric drag and lift percentages from a historical fit. **Air → Try historical drag and lift** applies those percentages explicitly. They remain editable and will be visible in saved or shared tests. Keep personal tests and coefficients private.
+
+An optional `experiment` field of version 1 preserves the input delivery and bounded engine settings. Each frozen path has the profile `Dimple engine v1`. Heights are clearance above the sloped plane. Browser-only and standalone builds can inspect these saved samples without executing a replacement solver. The model is a reduced swing and club simulation with empirical materials, aerodynamics and turf. Its motion diagnostics describe the solver. The course animation does not reconstruct individual joint motion.
+
+
 ## Open a comparison directly
 
 Open `#replay/archive-1` on a private server with Unity and a Dimple archive to see the first archived comparison at its apex. Blue shows the original Dimple replay, green substitutes TrackMan spin and dashed orange uses all five TrackMan launch values. **Play** starts from address. **Next test** advances to the next comparison. The small key in the scene labels a single shot when only one trajectory is present.

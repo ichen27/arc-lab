@@ -2712,3 +2712,25 @@ a {
   color: var(--lime);
   background: #202620;
 }
+
+#engineEditor {
+  width: min(96vw, 1240px);
+  max-height: 94svh;
+  overflow: auto;
+  background: #0e1415;
+}
+#engineLab {
+  justify-content: center;
+  color: var(--lime);
+  border-color: #bbff7580;
+  padding: 10px;
+}
+.engineExperiment :is(#controls, #tabs, #predict, #reset, #modes, #pin, #quickResult) {
+  display: none !important;
+}
+#engineInfo {
+  white-space: pre-line;
+  line-height: 1.75;
+  font-size: 14px;
+  color: #b9c9c6;
+}

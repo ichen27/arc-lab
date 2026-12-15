@@ -4,6 +4,7 @@ import { packShot, validateTest } from '../packages/physics/contract.js'
 import { weatherAir, normalizeAtmosphere } from '../packages/physics/weather.js'
 import { groundShot } from '../packages/physics/ground.js'
 
+import { predictDelivery } from './delivery-model.js'
 const keys = ['speed', 'loft', 'direction', 'spin', 'axis']
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, hi))
 const dot = (x, y) => x.reduce((s, n, i) => s + n * y[i], 0)
@@ -61,17 +62,22 @@ function trace(input, model, atmosphere, turf) {
   return shot
 }
 
-export function compareShot({ input, atmosphere, turf, delivery, recorded }, model) {
+export function compareShot({ input, atmosphere, turf, delivery, recorded }, model, deliveryModel) {
   if (recorded?.prediction) throw Error('Expected a recorded reference.')
   const air = atmosphere && normalizeAtmosphere(atmosphere)
   const pinned = trace(input, model, air, turf)
   if (delivery) pinned.delivery = delivery
-  const { launch, extrapolated } = recorded
-    ? { launch: Object.fromEntries(keys.map((k) => [k, recorded[k]])) }
+  const target =
+    recorded ??
+    (delivery && deliveryModel
+      ? { ...predictDelivery(delivery, deliveryModel), method: 'delivery' }
+      : null)
+  const { launch, extrapolated } = target
+    ? { launch: Object.fromEntries(keys.map((k) => [k, target[k]])) }
     : launchEstimate(input, model)
   const current = trace({ ...input, spin: launch.spin, axis: launch.axis }, model, air, turf)
   const trackman = trace({ ...input, ...launch }, model, air, turf)
-  const reference = recorded ?? {
+  const reference = target ?? {
     ...launch,
     ...predictLanding(launch, model),
     prediction: extrapolated ? 'extrapolated' : 'estimated',

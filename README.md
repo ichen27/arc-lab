@@ -6,6 +6,8 @@ Move the strike on a clubface, change the delivery angles or edit ball launch di
 
 ![A golfer at address before a 7 iron replay in Arc Lab](examples/studio.png)
 
+[Shared Dimple engine](docs/tests.md#shared-dimple-engine) · Replay exported Physics Lab tests or configure swing, club, flight and turf experiments on the private server.
+
 ## Try it
 
 Save [arc-lab.html](examples/arc-lab.html) with GitHub’s Download raw file button. Open the saved file in a modern browser. The script, typeface and graphics are included.
