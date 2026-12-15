@@ -1,6 +1,6 @@
 # Arc Lab
 
-Change the spin on a golf ball and see where it lands. Pin one shot, change a single setting, then compare both paths and export the samples. Arc Lab runs locally in a browser and needs no camera, account or server-side calculation.
+Move the strike on a clubface, change the delivery angles or edit ball launch directly and see where the ball lands. Pin one shot, change a single setting, then compare both paths and export the samples. Arc Lab runs locally in a browser and needs no camera, account or server-side calculation.
 
 **[Download the standalone playground](https://github.com/ichen27/arc-lab/raw/refs/heads/main/examples/arc-lab.html)** · [How the physics works](docs/model.md) · [Comparison data](examples/no-lift.csv)
 
@@ -9,6 +9,18 @@ Change the spin on a golf ball and see where it lands. Pin one shot, change a si
 ## Try it
 
 Save [arc-lab.html](examples/arc-lab.html) with GitHub’s Download raw file button. Open the saved file in a modern browser. The script, typeface and graphics are included.
+
+### Explore club impact
+
+Choose **Club impact** or append `#impact` to the app URL. Pin the 7 iron example. Drag the strike point toward the toe or use the arrow keys in 1 mm steps. Home recenters it. Try a 20 mm toe strike and compare the lime marker with the original blue one. Estimated carry changes from 191.7 to 186.0 yards. The inputs match except for the strike location.
+
+![Comparing a 20 mm toe strike with a centered 7 iron in the two delivery diagrams](examples/strike.png)
+
+Recenter, then set face angle to +2° and club path to +5°. The face points right of target and sits 3° closed to the path. Switch to **Top** to compare the two trajectories. Return to **Impact** to change attack angle or dynamic loft. The diagrams show delivery and calculated launch. The spin, ball speed and distances are model estimates. Arc Lab has no sensors.
+
+### Experiment with ball flight
+
+Select **Ball launch** and Reset. The two modes share wind, surface, physics and the pinned shot. Each keeps its own inputs until reset.
 
 1. **Compare engines.** Pin the default driver. Under Physics change Dimple to Cannon. With identical aerodynamic forces the example carries 235.5 and 234.7 yards respectively.
 2. **Remove lift.** Switch back to Dimple, set lift strength to 0% and select Side. The example now carries 148.1 yards. Turning off drag as well produces a gravity-only airborne path.
@@ -43,9 +55,11 @@ The playground simulates one regulation ball over level ground using public exam
 | --- | --- |
 | [Standalone HTML](examples/arc-lab.html) | One-file offline app with dependency notices |
 | [Desktop](examples/arc-lab.png) and [phone](examples/phone.png) | Browser screenshots of the default shot |
+| [Impact desktop](examples/impact.png) and [phone](examples/impact-mobile.png) | 7 iron example with side and overhead views |
+| [Strike comparison](examples/strike.png) and [CSV](examples/strike.csv) | 20 mm toe impact and the centered baseline with both delivery inputs and paths |
 | [No lift](examples/no-lift.png) and [CSV](examples/no-lift.csv) | Comparison and full time series exported from the app |
 | [Reference fixtures](test/reference.json) | Five synthetic launches and expected outputs in SI |
-| [Source](src/) | Flight equations, controls, 3D projection and export |
+| [Source](src/) | Impact and flight equations, controls, diagrams, 3D projection and export |
 
 ## Checks and contributions
 

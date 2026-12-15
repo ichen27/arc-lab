@@ -2,6 +2,28 @@
 
 A golf simulation needs both a description of the forces and a way to advance the ball under those forces. Arc Lab holds the first part constant when you change the engine.
 
+## Club impact
+
+Ball launch accepts speed, elevation, direction, spin rate and spin axis directly. Club impact derives all five using the [right-handed Shot Lab model](https://github.com/ichen27/golf-launch-monitor-ios/blob/b877b4e/course/range/impact.js). Both routes then feed the same flight simulation. Each club has an illustrative head mass and delivery preset. The two modes have independent presets, so switching modes does not convert one preset into the other.
+
+- Side view shows dynamic loft (the upward angle of the face normal) and attack angle (upward club motion is positive). Top view shows face orientation and path relative to the target line. Right is positive. With the target pointing across the screen to the right, a rightward miss goes down the top view.
+- Face to path equals face angle minus club path. Open is positive. Spin loft is the 3D angle between face normal and clubhead velocity. It can exceed the vertical angle drawn in the side view when face and path differ. The diagrams keep the angle scale uniform. Their club shapes and ball positions are illustrative.
+- The strike map faces a right-handed club. Toe is on the left and positive in the export. High strikes are positive. The shared elliptical area extends 32 mm horizontally and 17 mm vertically from center, rounded to whole millimeters. It approximates a strike region across all clubs.
+
+For dynamic loft L, attack A, face F and path P, the solver forms the unit face normal **n** and velocity direction **u** with the following equations. Angles enter trigonometric functions in radians.
+
+```text
+direction(yaw, pitch) = (cos(yaw) cos(pitch), sin(yaw) cos(pitch), sin(pitch))
+n = direction(F, L)
+u = direction(P, A)
+spin loft = acos(n · u)
+effective head mass = head mass / (1 + (toe_mm/50)² + (high_mm/38)²)
+```
+
+[The contact calculation](../src/impact.js) uses a normal restitution coefficient of 0.8. It scales the tangential impulse by 0.78 and caps its magnitude at 23% of the normal impulse. The combined impulse determines launch velocity. Smash factor is ball speed divided by club speed. The spin calculation uses the tangential impulse, a solid-sphere inertia approximation and two empirical adjustments. Each millimeter toward the toe subtracts 0.5° of axis tilt on a wood or 0.12° on an iron or wedge. Each millimeter high subtracts 35 rpm. These fixed adjustments omit detailed club geometry, face flex and ball construction. In particular, spin can differ substantially from real shots.
+
+A calculated launch outside the [flight control bounds](../src/physics.js) shows guidance and disables flight and export until corrected. The original launch-only CSV remains unchanged for two manual shots. Comparisons containing club impact append the delivery, signed offsets, face to path, spin loft and smash factor. The corresponding columns stay blank for a manual shot. Full precision is retained for the calculations and CSV.
+
 ## Two ways to step forward
 
 - **Dimple** computes the acceleration, predicts velocity halfway through a 10 ms step, then uses that midpoint to advance position and velocity.
