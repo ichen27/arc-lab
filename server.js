@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { createServer } from 'node:http'
 import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
@@ -24,6 +25,18 @@ export function createApp(options, unityDirectory) {
     index.body = index.body.toString().replace('<body>', '<body data-library="private">')
   }
   if (unityDirectory) mountUnity(assets, unityDirectory)
+  // Some delivery networks override Cache-Control on familiar file extensions.
+  // A page must always run the script and stylesheet that match its markup.
+  const page = assets.get('/index.html')
+  const files = ['app.js', 'style.css', 'arc.svg', 'inter.woff2']
+  const digest = createHash('sha256')
+  for (const file of files) digest.update(file).update(assets.get('/' + file).body)
+  const base = '/assets/' + digest.digest('hex').slice(0, 24) + '/'
+  for (const file of files) {
+    const url = base + file
+    assets.set(url, assets.get('/' + file))
+    page.body = page.body.toString().replaceAll('="' + file + '"', '="' + url + '"')
+  }
   const scripts = unityDirectory
     ? "script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; "
     : ''
