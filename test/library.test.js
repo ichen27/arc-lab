@@ -243,3 +243,84 @@ test('Private predictions require authentication, never return training paramete
   assert.equal(saved.data.prediction, 'estimated')
   assert.deepEqual((await send(api + '/' + saved.data.id)).data, data)
 })
+
+test('The private delivery endpoint never accepts a launch as a delivery or returns model weights', async (t) => {
+  const opts = library(t)
+  const deliveryModel = {
+    schema: 'arc-lab/delivery-v1',
+    low: [15, 4, -15, -20, -20, -32, -17],
+    high: [135, 67, 12, 20, 20, 32, 17],
+    weights: Array.from({ length: 7 }, (_, i) => Array([2, 4, 6].includes(i) ? 12 : 19).fill(0)),
+    support: {},
+  }
+  writeFileSync(join(opts.dataDir, 'delivery.json'), JSON.stringify(deliveryModel))
+  writeFileSync(
+    join(opts.dataDir, 'aero.json'),
+    JSON.stringify({ drag: 105, lift: 115, private: 'omit' }),
+  )
+  const { send } = await start(t, opts)
+  assert.deepEqual((await send(api + '/aero')).data, { drag: 105, lift: 115 })
+  const path = api + '/delivery'
+  const data = { delivery: iron.current.delivery }
+  assert.equal((await send(path, 'POST', data, { 'x-arc-lab': null })).status, 403)
+  assert.equal((await send(path, 'POST', { delivery: iron.current.input })).status, 400)
+  const r = await send(path, 'POST', data)
+  assert.equal(r.status, 200)
+  assert.equal(r.data.prediction, 'extrapolated')
+  assert.equal(r.data.weights, undefined)
+  assert.equal((await send('/delivery.json')).status, 404)
+})
+test('An engine test retains pre-swing controls through a private save and replay', async (t) => {
+  const { send } = await start(t, library(t))
+  const settings = {
+    body: 1,
+    groundForce: 950,
+    trunkTorque: 255,
+    armTorque: 195,
+    wristTorque: 47,
+    release: 155,
+    shaftHz: 7,
+    twistHz: 60,
+    damping: 12,
+    headMassScale: 100,
+    moiScale: 100,
+    core: 100,
+    cover: 100,
+    moisture: 0,
+    grass: 0,
+    depth: 0,
+    bounce: 7,
+    temperature: 20,
+    altitude: 0,
+    pressure: 0,
+    humidity: 50,
+    wind: 0,
+    bearing: 90,
+    shear: 0.14,
+    drag: 100,
+    lift: 100,
+    decay: 4,
+    grade: 0,
+    crossGrade: 0,
+    firmness: 100,
+    wetness: 0,
+    surface: 'Fairway',
+  }
+  const experiment = { version: 1, delivery: iron.current.delivery, settings }
+  const payload = { ...iron, current: { ...iron.current, profile: 'Dimple engine v1' }, experiment }
+  const saved = await send(api, 'POST', payload)
+  assert.equal(saved.status, 201)
+  const replay = await send(api + '/' + saved.data.id)
+  assert.deepEqual(replay.data.experiment, experiment)
+  assert.deepEqual(replay.data.current.path, iron.current.path)
+  for (const bad of [
+    { body: 0.4 },
+    { pressure: 35 },
+    { wind: 80 },
+    { core: -1 },
+    { surface: 'Unknown' },
+  ]) {
+    const invalid = { ...payload, experiment: { ...experiment, settings: { ...settings, ...bad } } }
+    assert.equal((await send(api, 'POST', invalid)).status, 400)
+  }
+})

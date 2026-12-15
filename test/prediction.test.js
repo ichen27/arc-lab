@@ -80,3 +80,33 @@ test('The estimator flags unsupported training ranges and mirrors signed curve',
   assert.equal(left.carry, right.carry)
   assert.equal(left.offline, -right.offline)
 })
+
+test('Changing the launch solver does not change a club-only estimate or the landing marker', () => {
+  const deliveryModel = {
+    schema: 'arc-lab/delivery-v1',
+    low: [15, 4, -15, -20, -20, -32, -17],
+    high: [135, 67, 12, 20, 20, 32, 17],
+    weights: Array.from({ length: 7 }, (_, i) => Array([2, 4, 6].includes(i) ? 12 : 19).fill(0)),
+    support: {},
+  }
+  const a = compareShot({ input, delivery: example }, model, deliveryModel)
+  const b = compareShot(
+    { input: { ...input, speed: 112, spin: 2500, wind: 10 }, delivery: example },
+    model,
+    deliveryModel,
+  )
+  assert.equal(a.reference.method, 'delivery')
+  assert.equal(a.reference.prediction, 'extrapolated')
+  assert.deepEqual(a.reference, b.reference)
+  assert.notEqual(a.pinned.input.speed, b.pinned.input.speed)
+  assert.notDeepEqual(a.trackman.path, b.trackman.path)
+  assert.ok(spinComparison(b.current, b.pinned, b.trackman))
+  const source = { ...a.reference }
+  delete source.method
+  delete source.prediction
+  assert.deepEqual(
+    compareShot({ input, recorded: source, delivery: example }, model, deliveryModel).reference,
+    source,
+  )
+  assert.throws(() => validateTest({ ...b, reference: { ...source, method: 'delivery' } }))
+})

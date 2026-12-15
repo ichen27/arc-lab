@@ -10,7 +10,7 @@ export function spinComparison(shot, pin, full) {
     pin &&
     full &&
     !shot.delivery &&
-    (pin.profile === 'Dimple calibrated' || pin.profile === 'Experimental turf') &&
+    ['Dimple calibrated', 'Experimental turf', 'Dimple engine v1'].includes(pin.profile) &&
     ['speed', 'loft', 'direction'].every((k) => shot.input[k] === pin.input[k]) &&
     ['spin', 'axis'].every((k) => shot.input[k] === full.input[k])
   )
@@ -27,7 +27,9 @@ export function renderComparison(shot, pin, full, goal) {
     : ['Pinned', shot.profile === 'Free head v1' ? 'Free head' : 'Current']
   $('comparisonHeading').textContent = prediction ? 'TrackMan prediction' : 'TrackMan comparison'
   $('comparisonInfo').textContent = prediction
-    ? 'Experimental · Estimated launch and still-air landing. Gap is distance to the estimate.' +
+    ? (goal.method === 'delivery'
+        ? 'Estimated from club delivery only. The landing estimate stays fixed as weather changes.'
+        : 'Experimental · Estimated launch and still-air landing. Gap is distance to the estimate.') +
       (prediction === 'extrapolated' ? ' Outside the training range.' : '')
     : 'Recorded reference · First landing before roll'
   $('comparisonInfo').classList.toggle('outside', prediction === 'extrapolated')

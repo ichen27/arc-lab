@@ -26,7 +26,7 @@ import {
   StepBack,
   StepForward,
 } from 'lucide'
-import { predict } from './storage.js'
+import { predict, requestDelivery, requestAero } from './storage.js'
 import { renderComparison, spinComparison } from './comparison.js'
 import { initial, clubs, surfaces, limits, foot, mph, sample } from './physics.js'
 import { createScene } from './scene.js'
@@ -702,6 +702,7 @@ function switchInputs(impact) {
   }
   if (impact && !source.delivery) {
     pause()
+    $('clubExperiment').dataset.target = 'standard'
     $('experimentClub').value = ''
     $('clubExperiment').showModal()
     return
@@ -715,6 +716,7 @@ $('experimentForm').onsubmit = (e) => {
   e.preventDefault()
   $('clubExperiment').close()
   const club = $('experimentClub').value
+  if ($('clubExperiment').dataset.target === 'engine') return openEngine(stock(club))
   setDelivery(stock(club))
   $('profile').value = club
   predicting = hasModel
@@ -752,6 +754,13 @@ $('seeImpact').onclick = () => {
 }
 async function route() {
   const hash = location.hash
+  if (hash === '#engine' && globalThis.DimpleEngine) {
+    if (library.active()) $('leaveTest').click()
+    predicting = hasModel
+    await selectMode(true, true)
+    $('engineLab').click()
+    return
+  }
   if (hash === '#woods-2019' || studies.has(hash)) {
     if (library.active()) $('leaveTest').click()
     predicting = hasModel
@@ -877,6 +886,7 @@ const library = setupLibrary({
   pause,
   shots: () => ({ shot, pin, trackman, reference }),
   restore(test, id) {
+    engineMode(test.experiment)
     const frozen = unpackShot(test.current)
     pin = test.pinned ? unpackShot(test.pinned) : null
     trackman = test.trackman ? unpackShot(test.trackman) : null
@@ -902,6 +912,7 @@ const library = setupLibrary({
     selectMode(mode, true, frozen)
   },
   exit() {
+    engineMode(null)
     reference = null
     predicting = false
     trackman = null
@@ -914,4 +925,75 @@ const library = setupLibrary({
     selectMode(false)
   },
 })
+function engineMode(experiment) {
+  document.body.classList.toggle('engineExperiment', !!experiment)
+  $('engineLab').textContent = experiment ? 'Edit in Physics Lab' : 'Physics Lab'
+  $('engineInfo').hidden = !experiment
+  if (!experiment) return
+  const { settings: o, delivery: d } = experiment
+  $('engineInfo').textContent = [
+    d.club + ' · ' + (o.body ? 'Torque-driven swing' : 'Direct delivery'),
+    'Strike ' + d.side.toFixed(1) + ' mm across, ' + d.height.toFixed(1) + ' mm up',
+    'Head mass ' + o.headMassScale + '% · Inertia ' + o.moiScale + '%',
+    'Core ' + o.core + '% · Cover ' + o.cover + '%',
+    o.temperature +
+      ' °C · ' +
+      o.humidity +
+      '% RH · ' +
+      (o.pressure ? o.pressure + ' hPa' : o.altitude + ' m'),
+    o.wind + ' mph wind toward ' + o.bearing + '°',
+    o.surface + ' · ' + o.grade + '% grade',
+    'Replay height is clearance above the slope.',
+    globalThis.DimpleEngine
+      ? 'Save test to keep these settings and paths.'
+      : 'Frozen replay. Open the shared engine to edit this test.',
+  ].join('\n')
+}
+$('engineLab').hidden = !globalThis.DimpleEngine
+$('engineLab').onclick = () => {
+  pause()
+  const original = sourceShot()?.delivery
+  if (!original && !library.active()?.experiment) {
+    $('clubExperiment').dataset.target = 'engine'
+    $('experimentClub').value = ''
+    $('clubExperiment').showModal()
+    return
+  }
+  openEngine(original)
+}
+function openEngine(original) {
+  const api = globalThis.DimpleEngine
+  let config = library.active()?.experiment
+  if (!config && original) {
+    config = api.preset(original.club)
+    for (const key of Object.keys(config.delivery)) config.delivery[key] = original[key]
+    if (original.chip) config.delivery.chip = true
+    for (const key of ['wind', 'bearing', 'drag', 'lift', 'decay', 'surface'])
+      config.settings[key] = settings[key]
+    config.settings.drag = Math.max(30, config.settings.drag)
+    const a = environment.options().atmosphere
+    if (a)
+      Object.assign(config.settings, {
+        altitude: Math.max(-400, Math.min(4500, a.altitudeM ?? 0)),
+        pressure: a.pressureHpa ?? 0,
+        temperature: a.temperatureC,
+        humidity: a.humidityPct,
+        shear: a.shearExponent,
+      })
+  }
+  const editor = $('engineEditor')
+  api.mount($('engineRoot'), {
+    config,
+    onFit: requestAero,
+    onClose: () => editor.close(),
+    async onApply(config, r) {
+      const reference = await requestDelivery(api.localFromCenter(r.delivery))
+      const test = api.experiment(config, r, reference)
+      library.showExperiment(test)
+      editor.close()
+      $('board').scrollIntoView({ block: 'start' })
+    },
+  })
+  editor.showModal()
+}
 route()

@@ -209,7 +209,59 @@ function reference(raw) {
       throw Error('Invalid prediction status.')
     metrics.prediction = raw.prediction
   }
+  if (raw.method !== undefined) {
+    if (!metrics.prediction || raw.method !== 'delivery') throw Error('Invalid prediction method.')
+    metrics.method = 'delivery'
+  }
   return metrics
+}
+
+function experiment(raw) {
+  object(raw, 'physics experiment')
+  if (raw.version !== 1) throw Error('Unknown physics experiment version.')
+  const limits = {
+    body: [0, 1],
+    groundForce: [450, 1200],
+    trunkTorque: [95, 330],
+    armTorque: [75, 275],
+    wristTorque: [5, 65],
+    release: [70, 225],
+    shaftHz: [4, 11],
+    twistHz: [35, 95],
+    damping: [3, 30],
+    headMassScale: [80, 120],
+    moiScale: [60, 150],
+    core: [60, 150],
+    cover: [60, 150],
+    moisture: [0, 100],
+    grass: [0, 30],
+    depth: [0, 18],
+    bounce: [0, 18],
+    temperature: [0, 50],
+    altitude: [-400, 4500],
+    pressure: [0, 1100],
+    humidity: [0, 100],
+    wind: [0, 35],
+    bearing: [-180, 180],
+    shear: [0, 0.5],
+    drag: [30, 150],
+    lift: [0, 150],
+    decay: [0, 12],
+    grade: [-8, 8],
+    crossGrade: [-8, 8],
+    firmness: [25, 175],
+    wetness: [0, 100],
+  }
+  const settings = fields(object(raw.settings, 'engine settings'), limits)
+  const { surface } = raw.settings
+  if (
+    !Number.isInteger(settings.body) ||
+    (settings.pressure && settings.pressure < 500) ||
+    typeof surface !== 'string' ||
+    !Object.hasOwn(surfaces, surface)
+  )
+    throw Error('Invalid physics settings.')
+  return { version: 1, delivery: delivery(raw.delivery), settings: { ...settings, surface } }
 }
 
 export function validateTest(value) {
@@ -218,6 +270,10 @@ export function validateTest(value) {
   const result = { schema, name: text(value.name, 'test name', 80), current: record(value.current) }
   if (value.notes !== undefined) result.notes = text(value.notes, 'notes', 500, true)
   if (value.source !== undefined) result.source = text(value.source, 'source', 60)
+  if (value.experiment !== undefined) {
+    if (result.current.profile !== 'Dimple engine v1') throw Error('Invalid engine profile.')
+    result.experiment = experiment(value.experiment)
+  }
   if (value.pinned !== undefined) result.pinned = record(value.pinned)
   if (value.reference !== undefined) result.reference = reference(value.reference)
   if (value.trackman !== undefined) {

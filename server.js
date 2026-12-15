@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { mountUnity } from './unity-assets.js'
 import { createLibrary } from './src/private-library.js'
-export function createApp(options, unityDirectory) {
+export function createApp(options, unityDirectory, engineFile) {
   const library = options && createLibrary(options)
   const types = {
     'index.html': 'text/html',
@@ -36,6 +36,14 @@ export function createApp(options, unityDirectory) {
   // A page must always run the script and stylesheet that match its markup.
   const page = assets.get('/index.html')
   const files = ['app.js', 'style.css', 'arc.svg', 'inter.woff2']
+  if (library && engineFile) {
+    assets.set('/engine.js', { type: 'text/javascript', body: readFileSync(engineFile) })
+    files.push('engine.js')
+    page.body = page.body.replace(
+      '<script defer src="app.js">',
+      '<script defer src="engine.js"></script><script defer src="app.js">',
+    )
+  }
   const digest = createHash('sha256')
   for (const file of files) digest.update(file).update(assets.get('/' + file).body)
   const base = '/assets/' + digest.digest('hex').slice(0, 24) + '/'
@@ -92,5 +100,6 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   createApp(
     origin ? { origin, dataDir: process.env.APP_DATA_DIR } : undefined,
     process.env.ARC_UNITY_DIR,
+    process.argv.find((a) => a.startsWith('--engine='))?.slice(9),
   ).listen(port, host, () => console.log('Arc Lab listening at http://' + host + ':' + port))
 }

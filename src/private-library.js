@@ -9,6 +9,7 @@ import {
   unlinkSync,
   existsSync,
 } from 'node:fs'
+import { predictDelivery } from './delivery-model.js'
 import { compareShot } from './prediction.js'
 import { summary } from './summary.js'
 import { validateTest } from '../packages/physics/contract.js'
@@ -43,6 +44,12 @@ export function createLibrary({ dataDir, origin }) {
   }
   const modelFile = join(dataDir, 'prediction.json')
   const model = existsSync(modelFile) ? JSON.parse(readFileSync(modelFile, 'utf8')) : null
+  const deliveryFile = join(dataDir, 'delivery.json')
+  const deliveryModel = existsSync(deliveryFile)
+    ? JSON.parse(readFileSync(deliveryFile, 'utf8'))
+    : null
+  const fitFile = join(dataDir, 'aero.json')
+  const fit = existsSync(fitFile) ? JSON.parse(readFileSync(fitFile, 'utf8')) : null
   const archiveFile = join(dataDir, 'archive.json')
   const archive = new Map()
   if (existsSync(archiveFile)) {
@@ -68,6 +75,8 @@ export function createLibrary({ dataDir, origin }) {
     try {
       if (req.method === 'GET') {
         if (!id) return json(res, 200, { saved: [...saved.values()], archive: archived })
+        if (id === 'aero' && fit && Number.isFinite(fit.drag) && Number.isFinite(fit.lift))
+          return json(res, 200, { drag: fit.drag, lift: fit.lift })
         if (archive.has(id)) return json(res, 200, archive.get(id))
         if (saved.has(id))
           return json(res, 200, validateTest(JSON.parse(readFileSync(file(id), 'utf8')).test))
@@ -79,7 +88,7 @@ export function createLibrary({ dataDir, origin }) {
         saved.delete(id)
         return json(res, 200, { deleted: true })
       }
-      if (req.method !== 'POST' || (id && id !== 'predict'))
+      if (req.method !== 'POST' || (id && !['predict', 'delivery'].includes(id)))
         return json(res, 405, { error: 'Unsupported method' })
       if (h['content-type'] !== 'application/json')
         return json(res, 415, { error: 'Expected JSON' })
@@ -94,9 +103,13 @@ export function createLibrary({ dataDir, origin }) {
       let test
       try {
         const data = JSON.parse(Buffer.concat(parts).toString('utf8'))
+        if (id === 'delivery') {
+          if (!deliveryModel) return json(res, 404, { error: 'Delivery prediction unavailable' })
+          return json(res, 200, predictDelivery(data.delivery, deliveryModel))
+        }
         if (id === 'predict') {
           if (!model) return json(res, 404, { error: 'Prediction unavailable' })
-          return json(res, 200, compareShot(data, model))
+          return json(res, 200, compareShot(data, model, deliveryModel))
         }
         test = validateTest(data)
       } catch {
