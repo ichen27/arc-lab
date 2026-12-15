@@ -213,6 +213,13 @@ export function validateTest(value) {
   if (value.source !== undefined) result.source = text(value.source, 'source', 60)
   if (value.pinned !== undefined) result.pinned = record(value.pinned)
   if (value.reference !== undefined) result.reference = reference(value.reference)
+  if (value.trackman !== undefined) {
+    const flight = record(value.trackman)
+    const keys = ['speed', 'loft', 'direction', 'spin', 'axis']
+    if (flight.delivery || keys.some((key) => result.reference?.[key] !== flight.input[key]))
+      throw Error('Full TrackMan requires all five matching reference launch values.')
+    result.trackman = flight
+  }
   return result
 }
 

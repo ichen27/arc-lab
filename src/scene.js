@@ -3,6 +3,7 @@ import { yard, foot, sample } from './physics.js'
 
 const lime = '#bcfa78',
   blue = '#86cbff',
+  orange = '#ff913b',
   white = '#f1faf6',
   tau = Math.PI * 2
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
@@ -326,7 +327,14 @@ function trail(c, cam, shot, limit, color, pin) {
   c.save()
   c.shadowBlur = pin ? 4 : 9
   c.shadowColor = color + '88'
-  line(c, projected, color, pin ? 2 : 2.6, pin ? [7, 5] : [])
+  if (color === orange) line(c, projected, '#45250d99', 4, [9, 4])
+  line(
+    c,
+    projected,
+    color,
+    color === orange ? 2.6 : pin ? 2 : 2.6,
+    color === orange ? [9, 4] : pin ? [7, 5] : [],
+  )
   c.restore()
   if (limit >= first.t) {
     const [x, y] = projectPoint(cam, first)
@@ -393,6 +401,7 @@ export function createScene(canvas, onCamera) {
     cam,
     current,
     pinned,
+    trackman,
     goal,
     time = null,
     start
@@ -404,7 +413,7 @@ export function createScene(canvas, onCamera) {
   }
   function refresh() {
     if (!current || w < 1 || h < 1) return
-    cam = camera([current, pinned].filter(Boolean), w, h, view, yaw, pitch, zoom, goal)
+    cam = camera([current, pinned, trackman].filter(Boolean), w, h, view, yaw, pitch, zoom, goal)
     if (view === '3D') terrain(bc, w, h, cam, yaw, pitch)
     axes(bc, w, h, view, cam)
     bc.fillStyle = gradient(bc, h * 0.77, h, ['#0b131500', '#0b131595'])
@@ -424,6 +433,7 @@ export function createScene(canvas, onCamera) {
       line(ctx, ghost, '#d2f8b846', 1.2, [4, 6])
     }
     trail(ctx, cam, current, preview ? Infinity : t, lime, false)
+    if (trackman) trail(ctx, cam, trackman, Infinity, orange, true)
     if (goal) {
       const [x, y] = projectPoint(cam, goal)
       ctx.save()
@@ -505,7 +515,8 @@ export function createScene(canvas, onCamera) {
   return {
     reset,
     draw,
-    show(s, ref, reference) {
+    show(s, ref, reference, full) {
+      trackman = full
       goal = reference ? targetPoint(reference) : null
       current = s
       pinned = ref

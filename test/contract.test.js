@@ -241,3 +241,35 @@ test('Synthetic strike maps preserve all trials across the shared spatial bins',
     assert.equal(s.n, 100000)
   }
 })
+
+test('Full TrackMan retains a third independent trajectory and requires all five matching labels', () => {
+  const record = saved()
+  const trackman = packShot(
+    simulate({ ...initial, speed: 140, loft: 14, direction: 4, spin: 3210, axis: 8 }),
+  )
+  const reference = {
+    speed: 140,
+    loft: 14,
+    direction: 4,
+    spin: 3210,
+    axis: 8,
+    carry: 234,
+    offline: 12,
+  }
+  const test = validateTest({ ...record, trackman, reference })
+  assert.deepEqual(packShot(unpackShot(test.trackman)), trackman)
+  assert.deepEqual(test.current, record.current)
+  assert.match(
+    csv(unpackShot(record.current), null, unpackShot(trackman)),
+    /\r\ntrackman,0\.000000,/,
+  )
+  for (const key of ['speed', 'loft', 'direction', 'spin', 'axis']) {
+    assert.throws(
+      () => validateTest({ ...test, reference: { ...reference, [key]: reference[key] + 1 } }),
+      /matching reference/,
+    )
+  }
+  assert.throws(() => validateTest({ ...test, reference: undefined }), /matching reference/)
+  assert.throws(() => validateTest({ ...test, trackman: { ...trackman, first: -1 } }))
+  assert.equal(validateTest({ ...record, reference }).trackman, undefined)
+})

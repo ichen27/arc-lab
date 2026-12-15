@@ -81,13 +81,14 @@ const scene = createScene($('range'), () => {
 let studio
 const inStudio = () => view === 'Studio' && !inspect
 const startTime = () => (inStudio() ? address : 0)
-const endTime = () => replayEnd(shot, inStudio() ? pin : null)
+const endTime = () => replayEnd(shot, inStudio() ? pin : null, inStudio() ? trackman : null)
 const settings = { ...initial }
 const delivery = { ...example }
 let clubMode = false,
   inspect = false
 let shot,
   pin = null,
+  trackman = null,
   view = '3D',
   time = 0,
   playing = false,
@@ -422,8 +423,8 @@ function update(frozen = null, changed = true) {
   results()
   library.refresh(changed)
   syncTimeline()
-  if (inStudio()) studio.set(shot, pin, library.reference())
-  else if (!inspect) scene.show(shot, pin, library.reference())
+  if (inStudio()) studio.set(shot, pin, library.reference(), trackman)
+  else if (!inspect) scene.show(shot, pin, library.reference(), trackman)
   seek(startTime(), true)
 }
 function animate(now) {
@@ -523,11 +524,11 @@ function setView(next) {
   } else if (isStudio) {
     $('readout').hidden = $('orbitHint').hidden = true
     if (shot) {
-      studio.set(shot, pin, library.reference())
+      studio.set(shot, pin, library.reference(), trackman)
       seek(preview ? address : time, preview)
     }
   } else {
-    if ((wasInspecting || wasStudio) && shot) scene.show(shot, pin, library.reference())
+    if ((wasInspecting || wasStudio) && shot) scene.show(shot, pin, library.reference(), trackman)
     scene.view(view)
     if (shot) seek(time, preview)
     $('orbitHint').hidden = view !== '3D' || !preview
@@ -615,7 +616,7 @@ document.onkeydown = (e) => {
 }
 $('export').onclick = () => {
   const link = document.createElement('a')
-  link.href = URL.createObjectURL(new Blob([csv(shot, pin)], { type: 'text/csv' }))
+  link.href = URL.createObjectURL(new Blob([csv(shot, pin, trackman)], { type: 'text/csv' }))
   link.download = pin ? 'arc-lab-comparison.csv' : 'arc-lab-shot.csv'
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 1000)
@@ -623,10 +624,11 @@ $('export').onclick = () => {
 const environment = setupConditions(pause, update)
 const library = setupLibrary({
   pause,
-  shots: () => ({ shot, pin }),
+  shots: () => ({ shot, pin, trackman }),
   restore(test) {
     const frozen = unpackShot(test.current)
     pin = test.pinned ? unpackShot(test.pinned) : null
+    trackman = test.trackman ? unpackShot(test.trackman) : null
     environment.reset(frozen)
     Object.assign(settings, frozen.input)
     Object.assign(delivery, test.current.delivery || example)
@@ -640,6 +642,7 @@ const library = setupLibrary({
     selectMode(mode, inStudio(), frozen)
   },
   exit() {
+    trackman = null
     pin = null
     environment.reset()
     Object.assign(settings, initial)

@@ -36,7 +36,10 @@
       <div class="titleBlock">
         <div class="testTitle"><strong id="loadedName"></strong><span id="testStatus"></span></div>
         <p id="testDescription"></p>
-        <p id="testTarget" hidden></p>
+        <div class="landingSummary">
+          <p id="testTarget" hidden></p>
+          <p id="fullTrackman" hidden></p>
+        </div>
       </div>
       <div class="testTools">
         <button id="restoreTest" class="outline"><i data-icon="restart"></i>Restore</button>
@@ -78,6 +81,7 @@
                 aria-label="3D replay. Drag to orbit, scroll to zoom. WASD moves the camera. Q and E change height. Space plays or pauses."
               ></canvas>
               <canvas id="unityCanvas" aria-hidden="true"></canvas>
+              <canvas id="referenceTrail" hidden aria-hidden="true"></canvas>
               <div id="unityLoad" role="status" hidden>
                 <div>Loading Unity range <span id="unityPercent"></span></div>
                 <progress id="unityProgress" aria-label="Unity loading progress" max="1"></progress>

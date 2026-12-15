@@ -4,6 +4,7 @@ import { ballAt, worldPoint, swingFor, phaseAt, address } from './motion.js'
 import { course } from './course.js'
 import { golfer } from './golfer.js'
 import { createUnityReplay, framesFor } from './unity.js'
+import { referenceTrail } from './reference-trail.js'
 import { CameraRig, bindControls } from './camera.js'
 
 const $ = (id) => document.getElementById(id)
@@ -69,11 +70,13 @@ export function createStudio(canvas, onSpace) {
   scene.add(shade)
   const current = trace(scene, 0xc4ff65),
     reference = trace(scene, 0x58bcff)
+  const drawReference = referenceTrail($('referenceTrail'))
   const rig = new CameraRig()
   const unity = createUnityReplay(() => draw(time))
   let shot,
     swing,
     pinned,
+    trackman,
     target,
     frames,
     time = address,
@@ -104,6 +107,7 @@ export function createStudio(canvas, onSpace) {
       marker.style.left = 50 * (point.x + 1) + '%'
       marker.style.top = 50 * (1 - point.y) + '%'
     }
+    drawReference(trackman, camera, time, trails, canvas.clientWidth, canvas.clientHeight)
     if (unity?.draw(frames, time, rig, camera.fov, trails)) return
     player.draw(swing(time), time)
     current.reveal(time, trails)
@@ -170,8 +174,9 @@ export function createStudio(canvas, onSpace) {
     useUnity() {
       unity?.select(true)
     },
-    set(s, pin, goal) {
-      if (shot === s && pinned === pin && target === goal) return
+    set(s, pin, goal, full) {
+      if (shot === s && pinned === pin && target === goal && trackman === full) return
+      trackman = full
       shot = s
       pinned = pin
       target = goal
