@@ -207,3 +207,51 @@ for (const method of ['Suspend', 'ShowFrame']) {
     )
   })
 }
+
+test('The replay clock lets the full launch finish even after both other shots stop', () => {
+  const flight = (t) => ({ end: { t } })
+  assert.equal(replayEnd(flight(4), flight(5), flight(6)), 6)
+  assert.equal(replayEnd(flight(7), null, flight(3)), 7)
+})
+
+test('Orange overlay samples the replay clock, rewinds and clears on legacy shots', async () => {
+  const { referenceTrail } = await import('../src/replay/reference-trail.js')
+  const { PerspectiveCamera } = await import('three')
+  const camera = new PerspectiveCamera(60, 2, 0.01, 100)
+  camera.position.set(0, 1, 2)
+  camera.lookAt(3, 1, 0)
+  camera.updateMatrixWorld()
+  const tips = []
+  const noop = () => {}
+  const ctx = {
+    setTransform: noop,
+    clearRect: noop,
+    beginPath: noop,
+    moveTo: noop,
+    lineTo: noop,
+    setLineDash: noop,
+    stroke: noop,
+    arc: (x, y) => tips.push([x, y]),
+  }
+  const canvas = { getContext: () => ctx }
+  const draw = referenceTrail(canvas)
+  const shot = {
+    path: [
+      { t: 0, x: 0, y: 0, z: 0 },
+      { t: 1, x: 6, y: 0, z: 2 },
+    ],
+  }
+  for (const time of [0.5, 0.8, 0.5]) draw(shot, camera, time, true, 400, 200)
+  assert.deepEqual(tips[0], tips[2])
+  assert.notDeepEqual(tips[0], tips[1])
+  assert.ok(Math.abs(tips[0][0] - 200) < 0.001)
+  assert.equal(canvas.hidden, false)
+  for (const args of [
+    [null, 0.5, true],
+    [shot, 0, true],
+    [shot, 0.5, false],
+  ]) {
+    draw(args[0], camera, args[1], args[2], 400, 200)
+    assert.equal(canvas.hidden, true)
+  }
+})

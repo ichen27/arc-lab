@@ -1,8 +1,8 @@
 # Replay a saved test on the Dimple range
 
-Open **3D replay → Unity** on a server that has the player installed. Choose **Tests → Examples → 7 iron · Opposite curves, same landing**. Try Apex and Landing, then switch Unity off. The ball stays at the same instant. Use **Free roam** to see how the two shots approach the same spot. The timeline reaches Rest after the last ball stops.
+Open **3D replay → Unity** on a server that has the player installed. Choose **Tests → Examples → 7 iron · Opposite curves, same landing**. Try Apex and Landing, then switch Unity off. The ball stays at the same instant. Use **Free roam** to see how the two shots approach the same spot. The timeline reaches Rest after the last ball stops, including the orange reference when present.
 
-The green line follows the current shot. The blue line and ring follow the pin. A paired offline test also has an amber diamond at the virtual reference landing. The ground is level even where the scenery shows a different lie. Both views use the supplied flight, bounce and roll. Changes to a saved calibrated comparison follow the [usual profile rules](tests.md). A body pose is illustrative, including when the ball data came from an actual shot.
+The green line follows the current shot. The blue line and ring follow the pin. A paired offline test also has an amber diamond at the virtual reference landing. When the exporter supplies all five TrackMan inputs and their simulated path, the browser draws a dashed orange line and ring over either 3D viewer. The overlay projects the saved samples through the shared camera at the current time. Trail hides it. As a screen overlay it can remain visible through scenery. The ground is level even where the scenery shows a different lie. Both views use the supplied flight, bounce and roll. Changes to a saved calibrated comparison follow the [usual profile rules](tests.md). A body pose is illustrative, including when the ball data came from an actual shot.
 
 ## Run locally
 

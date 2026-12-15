@@ -195,3 +195,16 @@ test('Saving, reopening and deleting a sanitized comparison survive server resta
   assert.deepEqual((await third.send()).data.saved, [])
   assert.equal((await third.send(item)).status, 404)
 })
+
+test('A full reference survives private storage and has its own landing miss', async (t) => {
+  const { send } = await start(t, library(t))
+  const { delivery, ...trackman } = iron.current
+  const { speed, loft, direction, spin, axis } = trackman.input
+  const reference = { speed, loft, direction, spin, axis, carry: 150, offline: 2 }
+  const value = { ...toe, trackman, reference }
+  const { status, data } = await send(api, 'POST', value)
+  assert.equal(status, 201)
+  assert.equal(data.trackman.miss, summary(value, data.id).trackman.miss)
+  assert.ok(!('path' in data.trackman))
+  assert.deepEqual((await send(api + '/' + data.id)).data.trackman, asJSON(trackman))
+})

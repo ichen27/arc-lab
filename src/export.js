@@ -1,5 +1,5 @@
 import { initial } from './physics.js'
-export function csv(current, pinned) {
+export function csv(current, pinned, trackman) {
   const keys = Object.keys(initial)
   const delivery =
     current.delivery || pinned?.delivery
@@ -58,6 +58,7 @@ export function csv(current, pinned) {
   for (const [label, shot] of [
     ['current', current],
     ['pinned', pinned],
+    ['trackman', trackman],
   ]) {
     if (!shot) continue
     const inputs = [

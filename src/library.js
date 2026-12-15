@@ -16,8 +16,8 @@ const direction = (n) => Math.abs(n).toFixed(1) + ' yd ' + (n < 0 ? 'left' : 'ri
 const destination = privateLibrary ? 'your private library' : 'this browser on this device'
 const miss = (n) => n.toFixed(2) + ' yd'
 const avg = (arr) => arr.reduce((sum, n) => sum + n, 0) / arr.length
-function preview({ current, pinned }) {
-  const lines = [pinned, current].filter(Boolean)
+function preview({ current, pinned, trackman }) {
+  const lines = [pinned, current, trackman].filter(Boolean)
   const points = lines.flatMap((s) => s.shape)
   const xs = points.map((p) => p[0])
   const low = Math.min(0, ...xs)
@@ -35,9 +35,12 @@ function preview({ current, pinned }) {
         .join(' '),
     )
     poly.setAttribute('fill', 'none')
-    poly.setAttribute('stroke', line === current ? 'var(--lime)' : 'var(--blue)')
+    poly.setAttribute(
+      'stroke',
+      line === current ? 'var(--lime)' : line === trackman ? 'var(--orange)' : 'var(--blue)',
+    )
     poly.setAttribute('stroke-width', '1.8')
-    if (line !== current) poly.setAttribute('stroke-dasharray', '4 3')
+    if (line !== current) poly.setAttribute('stroke-dasharray', line === trackman ? '2 2' : '4 3')
     svg.append(poly)
   }
   return svg
@@ -96,7 +99,7 @@ export function setupLibrary({ pause, shots, restore, exit }) {
     if (innerWidth <= 960) $('loadedTest').scrollIntoView({ block: 'start' })
   }
   function updateTitle() {
-    const { shot, pin } = shots()
+    const { shot, pin, trackman } = shots()
     $('saveTest').disabled = $('saveFromLibrary').disabled = !shot
     $('loadedTest').hidden = !active
     if (!active) return
@@ -115,13 +118,14 @@ export function setupLibrary({ pause, shots, restore, exit }) {
       ? active.current.profile === 'Dimple calibrated' &&
         shot &&
         shot.profile !== 'Dimple calibrated'
-        ? 'Edited simulation uses public coefficients, including the comparison baseline. Restore to see the original calibrated paths.'
+        ? 'Edits use public coefficients for current and pinned shots. Reference data stay frozen. Restore to see the calibrated comparison.'
         : 'The original stays unchanged. Restore to undo edits.'
       : active.notes || active.source || ''
     $('restoreTest').disabled = !modified
     $('nextTest').hidden = sequence.length < 2 || !sequence.includes(selected)
     const ref = active.reference
     $('testTarget').hidden = !ref || !shot
+    $('fullTrackman').hidden = !trackman || !shot
     if (ref && shot) {
       const value = (s) => miss(landingMiss(s.first, ref))
       $('testTarget').textContent =
@@ -132,6 +136,24 @@ export function setupLibrary({ pause, shots, restore, exit }) {
         '   /   Landing miss  ' +
         (pin ? value(pin) + ' → ' : '') +
         value(shot)
+      if (trackman) {
+        const input = trackman.input
+        $('fullTrackman').textContent = 'Full TrackMan · ' + value(trackman) + ' miss'
+        $('fullTrackman').title =
+          'Frozen simulation · ' +
+          trackman.profile +
+          ' · ' +
+          input.speed.toFixed(1) +
+          ' mph · ' +
+          input.loft.toFixed(1) +
+          '° launch · ' +
+          input.direction.toFixed(1) +
+          '° direction · ' +
+          Math.round(input.spin) +
+          ' rpm · ' +
+          input.axis.toFixed(1) +
+          '° axis'
+      }
     }
   }
   function showRows() {
@@ -180,7 +202,11 @@ export function setupLibrary({ pause, shots, restore, exit }) {
         ),
         node(
           'p',
-          'Offline replay vs. TrackMan spin. Only rate and axis change. The landing reference is virtual.',
+          matches.every((r) => r.trackman?.miss != null)
+            ? 'Blue uses Dimple. Green substitutes TrackMan spin. Orange uses all five TrackMan launch inputs and averages ' +
+                miss(avg(matches.map((r) => r.trackman.miss))) +
+                ' from the virtual landing.'
+            : 'Offline replay vs. TrackMan spin. Only rate and axis change. The landing reference is virtual.',
         ),
       )
     }
@@ -302,7 +328,7 @@ export function setupLibrary({ pause, shots, restore, exit }) {
     showRows()
   }
   function currentTest(name, notes) {
-    const { shot, pin } = shots()
+    const { shot, pin, trackman } = shots()
     return validateTest({
       schema: 'arc-lab/test-v1',
       name,
@@ -310,6 +336,7 @@ export function setupLibrary({ pause, shots, restore, exit }) {
       source: modified ? 'Arc Lab edit' : active?.source || 'Arc Lab',
       current: packShot(shot),
       ...(pin ? { pinned: packShot(pin) } : {}),
+      ...(trackman ? { trackman: packShot(trackman) } : {}),
       ...(active?.reference ? { reference: active.reference } : {}),
     })
   }
@@ -319,7 +346,7 @@ export function setupLibrary({ pause, shots, restore, exit }) {
   function edit() {
     pause()
     dialog.close()
-    const { shot, pin } = shots()
+    const { shot, pin, trackman } = shots()
     $('testName').value = active
       ? selected && !selected.startsWith('import-')
         ? active.name.slice(0, 72) + ' · Copy'
@@ -328,7 +355,7 @@ export function setupLibrary({ pause, shots, restore, exit }) {
     $('testNotes').value = modified ? '' : active?.notes || ''
     $('saveDetails').textContent =
       'Save ' +
-      (pin ? 'both shots' : 'this shot') +
+      (trackman ? 'all displayed paths' : pin ? 'both shots' : 'this shot') +
       ' with exact samples and settings in ' +
       destination +
       '.'

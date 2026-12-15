@@ -30,7 +30,11 @@ function flight(record, reference) {
   }
 }
 
-export function summary({ name, source, notes, current, pinned, reference }, id, created) {
+export function summary(
+  { name, source, notes, current, pinned, trackman, reference },
+  id,
+  created,
+) {
   return {
     name,
     source,
@@ -38,6 +42,7 @@ export function summary({ name, source, notes, current, pinned, reference }, id,
     id,
     created,
     current: flight(current, reference),
+    ...(trackman && { trackman: flight(trackman, reference) }),
     ...(pinned && { pinned: flight(pinned, reference) }),
   }
 }
