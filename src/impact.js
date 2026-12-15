@@ -111,7 +111,7 @@ export function strike(delivery) {
   }
 }
 
-export function impactShot(settings, delivery) {
+export function impactShot(settings, delivery, flight = simulate) {
   const launch = strike(delivery)
   const advice = {
     speed: 'Adjust club speed for a ball speed of 10–200 mph.',
@@ -121,11 +121,12 @@ export function impactShot(settings, delivery) {
     axis: 'Spin axis exceeds ±45°. Bring face closer to path, center contact or increase dynamic loft.',
   }
   for (const [key, value] of Object.entries(launch)) {
-    const [min, max] = limits[key]
+    // The delivery model's supported range is narrower than direct launch input.
+    const [min, max] = key === 'axis' ? [-45, 45] : limits[key]
     if (value < min || value > max) throw RangeError(advice[key])
   }
   return {
-    ...simulate({ ...settings, ...launch }),
+    ...flight({ ...settings, ...launch }),
     delivery: { ...delivery, ...angles(delivery), smash: launch.speed / delivery.clubSpeed },
   }
 }

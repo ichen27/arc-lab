@@ -22,7 +22,11 @@ effective head mass = head mass / (1 + (toe_mm/50)² + (high_mm/38)²)
 
 [The contact calculation](../src/impact.js) uses a normal restitution coefficient of 0.8. It scales the tangential impulse by 0.78 and caps its magnitude at 23% of the normal impulse. The combined impulse determines launch velocity. Smash factor is ball speed divided by club speed. The spin calculation uses the tangential impulse, a solid-sphere inertia approximation and two empirical adjustments. Each millimeter toward the toe subtracts 0.5° of axis tilt on a wood or 0.12° on an iron or wedge. Each millimeter high subtracts 35 rpm. These fixed adjustments omit detailed club geometry, face flex and ball construction. In particular, spin can differ substantially from real shots.
 
-A calculated launch outside the [flight control bounds](../src/physics.js) shows guidance and disables flight and export until corrected. The original launch-only CSV remains unchanged for two manual shots. Comparisons containing club impact append the delivery, signed offsets, face to path, spin loft and smash factor. The corresponding columns stay blank for a manual shot. Full precision is retained for the calculations and CSV.
+A calculated launch outside the [flight control bounds](../src/physics.js) shows guidance and disables flight and export until corrected. Direct launch supports spin tilt to ±90°. The club delivery model retains a ±45° limit. CSV includes atmospheric settings, profile and available spin diagnostics. Comparisons containing club impact append the delivery, signed offsets, face to path, spin loft and smash factor. The corresponding columns stay blank for a manual shot. Full precision is retained for the calculations and CSV.
+
+## Optional experiments
+
+Both solvers support [moist air and wind shear](weather.md) and [multi-contact turf](ground.md). Standard mode preserves the original parameters. Extremely shallow launches shorten only the first step to resolve a positive flight interval. [Saved tests](tests.md) can also preserve external paths without recomputing them.
 
 ## Two ways to step forward
 
@@ -60,7 +64,7 @@ The Range overview enlarges the displayed ball and flag. The camera automaticall
 
 ## 3D replay
 
-[Motion](../src/replay/motion.js) samples the existing result at shot time. The solver uses forward, right and up. The scene uses forward, up and right. It adds a 21.335 mm radius to the vertical coordinate so the ball rests on the ground. A screen-space ring helps locate the small white sphere at a distance. The flagsticks, trees, greens and sand are visual landmarks. Ball flight, bounce and roll use the selected uniform surface and wind throughout. The course has no obstacle collisions.
+[Motion](../src/replay/motion.js) samples the existing result at shot time. The solver uses forward, right and up. The scene uses forward, up and right. It adds a 21.335 mm radius to the vertical coordinate so the ball rests on the ground. A screen-space ring helps locate the small white sphere at a distance. The flagsticks, trees, greens and sand are visual landmarks. Ball flight, bounce and roll use the selected uniform surface and wind profile. The course has no obstacle collisions.
 
 The presentation clock starts at −1.4 s. The ball stays still until impact at 0 s. The golfer uses a keyframed grip, club rotation, shoulder and hip turn, weight transfer and follow-through. In Club impact, the clubface center at zero is one ball radius back along the delivered normal, adjusted for the strike offsets along the face. The club and grip receive a smooth position correction over ±18 ms whose derivative at zero matches the specified clubhead velocity. The resulting pose illustrates the inputs. It does not measure a human swing, solve body dynamics or drive a second club collision. With a manually supplied launch, the visual swing is only an example. Some poses can intersect the flat turf, particularly with extreme delivery settings.
 
