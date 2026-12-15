@@ -22,6 +22,8 @@ export function mountUnity(assets, directory) {
   })
   const portrait = existsSync(join(directory, 'portrait-v1'))
   if (portrait) hash.update('portrait-v1')
+  const woods = existsSync(join(directory, 'woods-v1'))
+  if (woods) hash.update('woods-v1')
   const base = '/unity/' + hash.digest('hex').slice(0, 24)
   for (const { name, type, body } of files)
     assets.set(base + '/' + name, { type, body, gzip: gzipSync(body, { level: 5 }) })
@@ -32,6 +34,8 @@ export function mountUnity(assets, directory) {
       JSON.stringify(base) +
       ';globalThis.ARC_PORTRAIT = ' +
       portrait +
+      ';globalThis.ARC_WOODS = ' +
+      woods +
       ';',
   })
   const index = assets.get('/index.html')

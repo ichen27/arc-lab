@@ -61,7 +61,9 @@ function delivery(raw) {
   if (typeof club !== 'string' || !Object.hasOwn(profiles, club)) throw Error('Unknown club.')
   const { side, height } = fields(raw, { side: [-32, 32], height: [-17, 17] })
   if (Math.hypot(side / 32, height / 17) > 1.04) throw Error('Strike is outside the clubface.')
-  return { club, ...fields(raw, deliveryLimits), side, height }
+  if (raw.chip !== undefined && (raw.chip !== true || club !== 'Sand wedge'))
+    throw Error('Invalid chip preset.')
+  return { club, ...fields(raw, deliveryLimits), side, height, ...(raw.chip ? { chip: true } : {}) }
 }
 
 // SI samples use seconds from launch and meters forward, right and up.

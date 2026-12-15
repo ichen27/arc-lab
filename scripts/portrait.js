@@ -3,7 +3,7 @@
 import { writeFile } from 'node:fs/promises'
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
 import { Box3, Vector3, Matrix3 } from 'three'
-import { portrait } from '../src/portrait/portrait.js'
+import { portrait, playerParts } from '../src/portrait/portrait.js'
 
 // The exporter uses the browser FileReader interface for binary blobs.
 globalThis.FileReader = class {
@@ -18,7 +18,7 @@ console.log('Bounds (m)', floor.min.toArray(), floor.max.toArray())
 const glb = await new GLTFExporter().parseAsync(root, { binary: true })
 await writeFile('examples/woods-2019.glb', new Uint8Array(glb))
 
-if (process.argv[2]) {
+function pack(root) {
   // Each color gets one batch. Vertex coordinates are in 0.1 mm steps,
   // normals are signed bytes, triangle indices are local to each batch.
   const batches = new Map()
@@ -39,7 +39,7 @@ if (process.argv[2]) {
     for (let i = 0; i < (index?.count ?? position.count); i++)
       indices.push(offset + (index ? index.getX(i) : i))
   })
-  const chunks = [Buffer.from('ARC1')]
+  const chunks = []
   for (const [rgb, { vertices, indices }] of batches) {
     const bytes = Buffer.alloc(10 + vertices.length * 9 + indices.length * 2)
     bytes.writeUInt32LE(rgb)
@@ -53,5 +53,21 @@ if (process.argv[2]) {
     for (const i of indices) next = bytes.writeUInt16LE(i, next)
     chunks.push(bytes)
   }
-  await writeFile(process.argv[2], Buffer.concat(chunks))
+  return Buffer.concat(chunks)
+}
+if (process.argv[2]) {
+  await writeFile(process.argv[2], Buffer.concat([Buffer.from('ARC1'), pack(root)]))
+}
+if (process.argv[3]) {
+  // BinaryReader.ReadString accepts these short length-prefixed ASCII names.
+  const pieces = [Buffer.from('ARC2')]
+  for (const part of playerParts().children) {
+    const batch = pack(part)
+    const header = Buffer.alloc(part.name.length + 5)
+    header.writeUInt8(part.name.length)
+    header.write(part.name, 1)
+    header.writeUInt32LE(batch.length, part.name.length + 1)
+    pieces.push(header, batch)
+  }
+  await writeFile(process.argv[3], Buffer.concat(pieces))
 }

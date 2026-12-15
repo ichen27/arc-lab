@@ -50,6 +50,13 @@ test('Unity is optional and versioned. Only the four release files are served', 
   assert.notEqual(config, base)
   assert.match(await (await fetch(updated + config + '/config.js')).text(), /ARC_PORTRAIT = true/)
   assert.equal((await fetch(updated + config + '/portrait-v1')).status, 404)
+  assert.match(await (await fetch(updated + config + '/config.js')).text(), /ARC_WOODS = false/)
+  writeFileSync(join(dir, 'woods-v1'), 'Player')
+  const v3 = await start(dir)
+  const route = (await (await fetch(v3)).text()).match(/(\/unity\/[0-9a-f]{24})\/config\.js/)[1]
+  assert.notEqual(route, config)
+  assert.match(await (await fetch(v3 + route + '/config.js')).text(), /ARC_WOODS = true/)
+  assert.equal((await fetch(v3 + route + '/woods-v1')).status, 404)
   writeFileSync(join(dir, 'range.data'), 'changed binary')
   const next = await start(dir)
   assert.equal((await fetch(next + base + '/range.wasm')).status, 404)
