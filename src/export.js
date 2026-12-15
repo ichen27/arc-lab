@@ -1,5 +1,5 @@
 import { initial } from './physics.js'
-export function csv(current, pinned, trackman) {
+export function csv(current, pinned, trackman, reference) {
   const keys = Object.keys(initial)
   const delivery =
     current.delivery || pinned?.delivery
@@ -74,7 +74,9 @@ export function csv(current, pinned, trackman) {
       const phase =
         q === shot.first ? 'landing' : q.t < shot.hang ? 'flight' : q.z > 0 ? 'bounce' : 'ground'
       rows.push([
-        label,
+        reference?.prediction
+          ? { pinned: 'dimple', current: 'predicted_spin', trackman: 'predicted_launch' }[label]
+          : label,
         ...[q.t, q.x, q.y, q.z, q.speed].map((v) => v.toFixed(6)),
         phase,
         [

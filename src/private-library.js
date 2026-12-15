@@ -9,6 +9,7 @@ import {
   unlinkSync,
   existsSync,
 } from 'node:fs'
+import { compareShot } from './prediction.js'
 import { summary } from './summary.js'
 import { validateTest } from '../packages/physics/contract.js'
 
@@ -40,6 +41,8 @@ export function createLibrary({ dataDir, origin }) {
     const { created, test } = JSON.parse(readFileSync(file(id), 'utf8'))
     saved.set(id, summary(validateTest(test), id, created))
   }
+  const modelFile = join(dataDir, 'prediction.json')
+  const model = existsSync(modelFile) ? JSON.parse(readFileSync(modelFile, 'utf8')) : null
   const archiveFile = join(dataDir, 'archive.json')
   const archive = new Map()
   if (existsSync(archiveFile)) {
@@ -47,7 +50,7 @@ export function createLibrary({ dataDir, origin }) {
     for (const [i, value] of tests.entries()) archive.set('archive-' + (i + 1), validateTest(value))
   }
   const archived = [...archive].map(([id, test]) => summary(test, id))
-  return async (req, res, path) => {
+  const handle = async (req, res, path) => {
     const h = req.headers
     if (
       h.host !== url.host ||
@@ -76,7 +79,8 @@ export function createLibrary({ dataDir, origin }) {
         saved.delete(id)
         return json(res, 200, { deleted: true })
       }
-      if (req.method !== 'POST' || id) return json(res, 405, { error: 'Unsupported method' })
+      if (req.method !== 'POST' || (id && id !== 'predict'))
+        return json(res, 405, { error: 'Unsupported method' })
       if (h['content-type'] !== 'application/json')
         return json(res, 415, { error: 'Expected JSON' })
       if (Number(h['content-length']) > maxBytes) return json(res, 413, { error: 'File too large' })
@@ -89,7 +93,12 @@ export function createLibrary({ dataDir, origin }) {
       }
       let test
       try {
-        test = validateTest(JSON.parse(Buffer.concat(parts).toString('utf8')))
+        const data = JSON.parse(Buffer.concat(parts).toString('utf8'))
+        if (id === 'predict') {
+          if (!model) return json(res, 404, { error: 'Prediction unavailable' })
+          return json(res, 200, compareShot(data, model))
+        }
+        test = validateTest(data)
       } catch {
         return json(res, 400, { error: 'Invalid test' })
       }
@@ -106,4 +115,6 @@ export function createLibrary({ dataDir, origin }) {
       return json(res, 500, { error: 'Cannot access test storage' })
     }
   }
+  handle.predictions = Boolean(model)
+  return handle
 }

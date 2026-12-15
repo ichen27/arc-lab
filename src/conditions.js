@@ -60,6 +60,7 @@ export function setupConditions(pause, update) {
   }
   $('turf').onchange = () => update()
   return {
+    options: () => ({ atmosphere, turf: $('turf').checked }),
     reset: (shot) => apply(shot?.atmosphere, shot?.profile === turf),
     run(input) {
       const flight = atmosphere ? weatherShot(input, atmosphere) : simulate(input)

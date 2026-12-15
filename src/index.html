@@ -57,6 +57,25 @@
         </button>
       </div>
     </section>
+    <section id="board" class="card" hidden aria-label="First landing comparison">
+      <div><strong id="comparisonHeading"></strong><span id="comparisonInfo"></span></div>
+      <table>
+        <thead>
+          <tr>
+            <th>First landing</th>
+            <th>Carry (yd)</th>
+            <th>Side (yd)</th>
+            <th>Gap (yd)</th>
+            <th>Ball (mph)</th>
+            <th>Launch (°)</th>
+            <th>Start (°)</th>
+            <th>Spin (rpm)</th>
+            <th>Axis (°)</th>
+          </tr>
+        </thead>
+        <tbody id="comparisonBody"></tbody>
+      </table>
+    </section>
     <main>
       <section class="workspace" aria-label="Shot simulation">
         <div class="display card" id="display">
@@ -232,6 +251,7 @@
             <i data-icon="restart"></i>Reset
           </button>
         </div>
+        <button class="outline" id="predict" hidden>Predict TrackMan</button>
         <div class="switch" id="tabs" role="group" aria-label="Settings">
           <button data-panel="delivery" aria-pressed="false" hidden>Delivery</button>
           <button data-panel="launch" aria-pressed="true">Launch</button
@@ -425,6 +445,24 @@
         <div class="testTools">
           <button class="outline" value="cancel" autofocus>Cancel</button
           ><button id="removeNow" class="outline" value="delete">Delete test</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="clubExperiment" aria-labelledby="experimentTitle">
+      <form class="testFields" id="experimentForm">
+        <h2 id="experimentTitle">Try a club setup</h2>
+        <p>
+          This launch has no complete club delivery. Choose a starting preset for a separate
+          simulation. For saved tests, Restore returns to the original shot.
+        </p>
+        <label
+          >Club preset<select id="experimentClub" required>
+            <option value="">Choose a club</option>
+          </select></label
+        >
+        <div class="testTools">
+          <button type="button" class="outline" id="keepLaunch">Keep launch</button>
+          <button class="saveTest" type="submit">Simulate club</button>
         </div>
       </form>
     </dialog>
@@ -656,8 +694,8 @@
         </p>
         <p>
           CSV exports include available delivery inputs, launch settings and position samples in
-          meters. Positive lateral position is right of target. All calculations run in this
-          browser.
+          meters. Positive lateral position is right of target. Standard shots run in this browser.
+          Private predictions send shot settings to your private simulator.
         </p>
         <a href="https://github.com/ichen27/arc-lab" target="_blank" rel="noopener"
           >Source and equations ↗</a

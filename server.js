@@ -22,7 +22,14 @@ export function createApp(options, unityDirectory) {
   )
   if (library) {
     const index = assets.get('/index.html')
-    index.body = index.body.toString().replace('<body>', '<body data-library="private">')
+    index.body = index.body
+      .toString()
+      .replace(
+        '<body>',
+        library.predictions
+          ? '<body data-library="private" data-model="enabled">'
+          : '<body data-library="private">',
+      )
   }
   if (unityDirectory) mountUnity(assets, unityDirectory)
   // Some delivery networks override Cache-Control on familiar file extensions.
