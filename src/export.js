@@ -26,6 +26,16 @@ export function csv(current, pinned) {
       'height_m',
       'speed_mps',
       'phase',
+      'flight_profile',
+      'airborne_spin_rpm',
+      'rebound_spin_rpm',
+      'rebound_up_mps',
+      'experimental_turf',
+      'altitude_m',
+      'pressure_hpa',
+      'temperature_c',
+      'humidity_pct',
+      'shear_exponent',
       ...keys.map(
         (k) =>
           ({
@@ -54,13 +64,38 @@ export function csv(current, pinned) {
       ...keys.map((k) => shot.input[k]),
       ...Object.keys(delivery).map((k) => shot.delivery?.[k] ?? ''),
     ]
+    const air = shot.atmosphere
+    const events = new Map(shot.ground?.contacts.map((c) => [c.t, c]))
     for (const q of shot.path) {
+      const event = events.get(q.t)
+      const calculated =
+        !shot.profile || ['Arc Lab', 'Weather study', 'Experimental turf'].includes(shot.profile)
       const phase =
         q === shot.first ? 'landing' : q.t < shot.hang ? 'flight' : q.z > 0 ? 'bounce' : 'ground'
       rows.push([
         label,
         ...[q.t, q.x, q.y, q.z, q.speed].map((v) => v.toFixed(6)),
         phase,
+        [
+          'Dimple saved',
+          'Dimple calibrated',
+          'Weather study',
+          'Experimental turf',
+          'Arc Lab',
+        ].includes(shot.profile || 'Arc Lab')
+          ? shot.profile || 'Arc Lab'
+          : 'Imported',
+        calculated && q.t <= shot.hang
+          ? (shot.input.spin * Math.exp((-shot.input.decay * q.t) / 100)).toFixed(3)
+          : '',
+        event ? ((Math.hypot(...event.omega) * 30) / Math.PI).toFixed(3) : '',
+        event ? event.velocity[2].toFixed(6) : '',
+        shot.profile === 'Experimental turf' ? 1 : 0,
+        air?.altitudeM ?? '',
+        air?.pressureHpa ?? '',
+        air?.temperatureC ?? '',
+        air?.humidityPct ?? '',
+        air?.shearExponent ?? '',
         ...inputs,
       ])
     }

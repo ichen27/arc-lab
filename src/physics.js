@@ -36,7 +36,7 @@ export const limits = {
   loft: [1, 65, 0.5],
   direction: [-30, 30, 0.5],
   spin: [0, 14000, 50],
-  axis: [-45, 45, 1],
+  axis: [-90, 90, 1],
   wind: [0, 35, 1],
   bearing: [-180, 180, 5],
   gravity: [3.71, 18, 0.01],
@@ -70,7 +70,8 @@ function check(input) {
 }
 
 // Public default coefficients from the SwingScope flight study. No fitted weights.
-function forces(params) {
+function forces(params, air) {
+  const scale = air ? K * (air.density / 1.184) : K
   const { axis, loft, spin, wind, bearing, direction, drag, lift, decay } = params
   const tilt = axis * rad,
     pitch = loft * rad,
@@ -80,9 +81,10 @@ function forces(params) {
   const a = -Math.sin(tilt) * Math.sin(pitch),
     b = -Math.cos(tilt),
     c = Math.sin(tilt) * Math.cos(pitch)
-  return ([vx, vy, z], t) => {
-    const x = vx - wx,
-      y = vy - wy,
+  return ([vx, vy, z], t, height) => {
+    const factor = air ? air.windFactor(Math.max(0, height)) : 1
+    const x = vx - wx * factor,
+      y = vy - wy * factor,
       u = Math.max(1e-7, Math.hypot(x, y, z))
     const ratio = Math.min(0.6, (((spin * Math.PI) / 30) * R * Math.exp((-decay * t) / 100)) / u)
     const cd = ((0.21 + 0.18 * ratio + 0.1 / (1 + (u / 28) ** 6)) * drag) / 100
@@ -91,29 +93,29 @@ function forces(params) {
       cl * (b * z - c * y) - cd * x,
       cl * (c * x - a * z) - cd * y,
       cl * (a * y - b * x) - cd * z,
-    ].map((n) => n * K * u)
+    ].map((n) => n * scale * u)
   }
 }
 
 const advance = (a, b, dt) => a.map((v, i) => v + b[i] * dt)
 
-function midpoint(input) {
-  const aero = forces(input)
-  function accel(v, t) {
-    const a = aero(v, t)
+function midpoint(input, air) {
+  const aero = forces(input, air)
+  function accel(v, t, height) {
+    const a = aero(v, t, height)
     a[2] -= input.gravity
     return a
   }
   return (p, v, t, dt) => {
-    const half = advance(v, accel(v, t), dt / 2)
-    return [advance(p, half, dt), advance(v, accel(half, t + dt / 2), dt)]
+    const half = advance(v, accel(v, t, p[2]), dt / 2)
+    return [advance(p, half, dt), advance(v, accel(half, t + dt / 2, p[2] + (v[2] * dt) / 2), dt)]
   }
 }
 
 // Integrate the same external forces in a rigid-body world. End the stepper
 // at first ground contact so both paths use the same surface response.
-function cannon(input, velocity) {
-  const aero = forces(input)
+function cannon(input, velocity, air) {
+  const aero = forces(input, air)
   const world = new World({ gravity: new Vec3(0, 0, -input.gravity) })
   const ball = new Body({
     mass: M,
@@ -122,15 +124,15 @@ function cannon(input, velocity) {
     allowSleep: false,
   })
   world.addBody(ball)
-  return (_, v, t, dt) => {
-    const acc = aero(v, t)
+  return (p, v, t, dt) => {
+    const acc = aero(v, t, p[2])
     ball.force.set(acc[0] * M, acc[1] * M, acc[2] * M)
     world.step(dt)
     return [ball.position.toArray(), ball.velocity.toArray()]
   }
 }
 
-export function simulate(input) {
+export function simulate(input, air) {
   check(input)
   const { speed, loft, direction, spin, axis, surface, gravity, decay } = input
   const ca = Math.cos(direction * rad),
@@ -148,9 +150,12 @@ export function simulate(input) {
       speed: Math.hypot(...v),
     })
   record()
-  const step = input.engine === 'Cannon' ? cannon(input, v) : midpoint(input)
-  const dt = 0.01
+  const step = input.engine === 'Cannon' ? cannon(input, v, air) : midpoint(input, air)
+  // Subdivide only the first step of extremely shallow launches. Both
+  // steppers must produce a positive flight interval before first contact.
+  const initialDt = Math.min(0.01, v[2] / (2 * gravity))
   while (t < 90) {
+    const dt = t === 0 ? initialDt : 0.01
     const [next, newV] = step(p, v, t, dt)
     v = newV
     if (next[2] <= 0) {
