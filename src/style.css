@@ -1832,10 +1832,7 @@ a {
   border-radius: 14px;
   padding: 15px 20px;
 }
-#loadedTest:not([hidden]) + main {
-  min-height: unset;
-  padding-top: var(--g);
-}
+
 .titleBlock {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -2555,5 +2552,131 @@ a {
   }
   #portraitControls {
     gap: 4px;
+  }
+}
+
+#board {
+  width: 94%;
+  max-width: 1600px;
+  margin: 14px auto 0;
+  padding: 12px 20px;
+  font-size: 13px;
+}
+#board > div {
+  display: flex;
+  gap: 5px 16px;
+  align-items: baseline;
+  flex-wrap: wrap;
+  padding-bottom: 6px;
+}
+#comparisonInfo {
+  color: #b7c6c0;
+  font-size: 12px;
+}
+#comparisonInfo.outside {
+  color: #ffd38b;
+}
+#board table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+#board th,
+#board td {
+  padding: 4px;
+  text-align: right;
+}
+#board thead th {
+  font-weight: 450;
+  font-size: 12px;
+  color: #b7c6c0;
+  border-bottom: 1px solid var(--line);
+}
+#board th:first-child {
+  text-align: left;
+}
+#board tbody th {
+  font-weight: 550;
+}
+#board tbody tr:first-child th {
+  color: var(--blue);
+}
+#board tbody tr:nth-child(2) th {
+  color: var(--lime);
+}
+#board tbody tr:nth-child(3) th {
+  color: var(--orange);
+}
+#board tbody tr:last-child th {
+  color: #ffd38b;
+}
+#board tbody th:before {
+  content: '';
+  display: inline-block;
+  width: 17px;
+  margin: 0 8px 3px 0;
+  border-top: 2px solid;
+}
+#board tbody tr:nth-child(3) th:before {
+  border-top-style: dashed;
+}
+#board tbody tr:last-child th:before {
+  content: '◆';
+  border: 0;
+  text-align: center;
+  margin-bottom: 0;
+}
+#board:not([hidden]) + main,
+#loadedTest:not([hidden]) ~ main {
+  min-height: unset;
+  padding-top: var(--g);
+}
+#predict {
+  justify-content: center;
+  padding: 10px;
+  font-size: 13px;
+}
+#predict[aria-pressed='true'] {
+  color: var(--lime);
+  border-color: #bbff7580;
+  background: #bbff7509;
+}
+#clubExperiment {
+  max-width: min(94vw, 440px);
+}
+#experimentClub {
+  background: #101414;
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 12px;
+}
+#clubExperiment p {
+  color: #bdc9c5;
+  font-size: 14px;
+  line-height: 1.5;
+}
+@media (max-width: 960px) {
+  #board {
+    padding: 12px;
+  }
+  #board tr > :nth-child(n + 5) {
+    display: none;
+  }
+}
+@media (max-width: 520px) {
+  #board {
+    font-size: 11px;
+    padding: 10px 7px;
+  }
+  #board th,
+  #board td {
+    padding: 4px 2px;
+  }
+  #board thead th {
+    font-size: 10px;
+  }
+  #board tbody th:before {
+    display: none;
   }
 }

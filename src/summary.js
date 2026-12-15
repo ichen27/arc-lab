@@ -41,6 +41,7 @@ export function summary(
     notes,
     id,
     created,
+    ...(reference?.prediction ? { prediction: reference.prediction } : {}),
     current: flight(current, reference),
     ...(trackman && { trackman: flight(trackman, reference) }),
     ...(pinned && { pinned: flight(pinned, reference) }),

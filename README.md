@@ -12,7 +12,7 @@ Save [arc-lab.html](examples/arc-lab.html) with GitHub’s Download raw file but
 
 ### Replay the same shot in Unity
 
-[Dimple’s Unity range](docs/unity.md) is the only 3D player. With the Unity build installed, open **Unity** to see a shot. Saved comparisons open at the apex and **Play** starts from address. A private server with a paired Dimple archive opens its first comparison by default. The portable HTML and servers without Unity offer Side, Top and impact analysis charts.
+[Dimple’s Unity range](docs/unity.md) is the only 3D player. With the Unity build installed, open **Unity** to see a shot. Saved comparisons open at the apex and **Play** starts from address. A private server with a [prediction model](docs/predictions.md) opens the interactive simulator by default. It accepts any supported launch or club delivery. The comparison shows three simulated paths and a separate landing estimate. A server with only a paired Dimple archive opens its first comparison. The portable HTML and servers without Unity offer Side, Top and impact analysis charts.
 
 [View a seven iron at address](https://github.com/ichen27/golf-launch-monitor-ios/blob/main/examples/range/unity/arc-address.png) · [Compare the two ball paths](https://github.com/ichen27/golf-launch-monitor-ios/blob/main/examples/range/unity/arc-flight.png)
 

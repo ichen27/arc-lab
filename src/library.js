@@ -55,7 +55,11 @@ function details(row) {
   )
     return pinned.total.toFixed(1) + ' → ' + current.total.toFixed(1) + ' yd total'
   if (current.miss !== undefined)
-    return (pinned ? miss(pinned.miss) + ' → ' : '') + miss(current.miss) + ' miss'
+    return (
+      (pinned ? miss(pinned.miss) + ' → ' : '') +
+      miss(current.miss) +
+      (row.prediction ? ' gap' : ' miss')
+    )
   return (pinned ? pinned.carry.toFixed(1) + ' → ' : '') + current.carry.toFixed(1) + ' yd carry'
 }
 function download(data) {
@@ -99,11 +103,12 @@ export function setupLibrary({ pause, shots, restore, exit }) {
     if (innerWidth <= 960) $('loadedTest').scrollIntoView({ block: 'start' })
   }
   function updateTitle() {
-    const { shot, pin, trackman } = shots()
+    const { shot, pin, trackman, reference } = shots()
     $('saveTest').disabled = $('saveFromLibrary').disabled = !shot
     $('loadedTest').hidden = !active
     if (!active) return
-    $('loadedName').textContent = active.name
+    $('loadedName').textContent =
+      modified && reference?.prediction ? 'Experiment from ' + active.name : active.name
     $('testStatus').textContent =
       (modified
         ? 'Unsaved edits · '
@@ -115,17 +120,15 @@ export function setupLibrary({ pause, shots, restore, exit }) {
         ? ' · Pin uses ' + (pin.profile || 'Arc Lab')
         : '')
     $('testDescription').textContent = modified
-      ? active.current.profile === 'Dimple calibrated' &&
-        shot &&
-        shot.profile !== 'Dimple calibrated'
-        ? 'Edits use public coefficients for current and pinned shots. Reference data stay frozen. Restore to see the calibrated comparison.'
+      ? reference?.prediction
+        ? 'Prediction from edited inputs. Restore returns to the saved shot.'
         : 'The original stays unchanged. Restore to undo edits.'
       : active.notes || active.source || ''
     $('restoreTest').disabled = !modified
     $('nextTest').hidden = sequence.length < 2 || !sequence.includes(selected)
-    const ref = active.reference
-    $('testTarget').hidden = !ref || !shot
-    $('fullTrackman').hidden = !trackman || !shot
+    const ref = reference
+    $('testTarget').hidden = !ref || !shot || !!(trackman && pin)
+    $('fullTrackman').hidden = !trackman || !shot || !!pin
     if (ref && shot) {
       const value = (s) => miss(landingMiss(s.first, ref))
       $('testTarget').textContent =
@@ -233,8 +236,9 @@ export function setupLibrary({ pause, shots, restore, exit }) {
             year: 'numeric',
           })
         : r.source
-      const caption =
-        collection === 'archive'
+      const caption = r.prediction
+        ? 'Prediction'
+        : collection === 'archive'
           ? Math.round(r.pinned?.spin ?? r.current.spin) +
             ' → ' +
             Math.round(r.current.spin) +
@@ -357,16 +361,20 @@ export function setupLibrary({ pause, shots, restore, exit }) {
     showRows()
   }
   function currentTest(name, notes) {
-    const { shot, pin, trackman } = shots()
+    const { shot, pin, trackman, reference } = shots()
     return validateTest({
       schema: 'arc-lab/test-v1',
       name,
       notes,
-      source: modified ? 'Arc Lab edit' : active?.source || 'Arc Lab',
+      source: reference?.prediction
+        ? 'TrackMan prediction'
+        : modified
+          ? 'Arc Lab edit'
+          : active?.source || 'Arc Lab',
       current: packShot(shot),
       ...(pin ? { pinned: packShot(pin) } : {}),
       ...(trackman ? { trackman: packShot(trackman) } : {}),
-      ...(active?.reference ? { reference: active.reference } : {}),
+      ...(reference ? { reference } : {}),
     })
   }
   function editorData() {
@@ -375,12 +383,14 @@ export function setupLibrary({ pause, shots, restore, exit }) {
   function edit() {
     pause()
     dialog.close()
-    const { shot, pin, trackman } = shots()
-    $('testName').value = active
-      ? selected && !selected.startsWith('import-')
-        ? active.name.slice(0, 72) + ' · Copy'
-        : active.name
-      : (shot.delivery?.club || 'Ball launch') + ' · ' + shot.carry.toFixed(1) + ' yd'
+    const { shot, pin, trackman, reference } = shots()
+    $('testName').value = reference?.prediction
+      ? (pin?.delivery?.club || 'Ball launch') + ' · Prediction · ' + pin.carry.toFixed(1) + ' yd'
+      : active
+        ? selected && !selected.startsWith('import-')
+          ? active.name.slice(0, 72) + ' · Copy'
+          : active.name
+        : (shot.delivery?.club || 'Ball launch') + ' · ' + shot.carry.toFixed(1) + ' yd'
     $('testNotes').value = modified ? '' : active?.notes || ''
     $('saveDetails').textContent =
       'Save ' +
@@ -480,6 +490,7 @@ export function setupLibrary({ pause, shots, restore, exit }) {
       if (changed && active) modified = true
       updateTitle()
     },
-    reference: () => active?.reference,
+    active: () => active,
+    restoreOriginal: () => open(active, selected),
   }
 }

@@ -1,3 +1,4 @@
+import { spinComparison } from '../comparison.js'
 import { PerspectiveCamera } from 'three'
 import { sample, foot, mph, yard } from '../physics.js'
 import { ballAt, swingFor, phaseAt, address } from './motion.js'
@@ -157,24 +158,27 @@ export function createStudio(canvas, onSpace, pause) {
       shot = s
       pinned = pin
       target = goal
-      const calibrated = s.profile === 'Dimple calibrated' && full
+      const calibrated = spinComparison(s, pin, full)
       const contact = s.profile === 'Free head v1'
       $('pinKey').hidden = !pin
       $('pinKey').textContent =
-        pin?.profile === 'Dimple calibrated'
+        calibrated || pin?.profile === 'Dimple calibrated'
           ? 'Dimple'
           : pin?.profile === 'Dimple range v1'
             ? 'Range'
             : 'Pinned'
       $('shotKey').textContent = calibrated
-        ? 'TrackMan spin'
+        ? goal?.prediction
+          ? 'Predicted spin'
+          : 'TrackMan spin'
         : contact
           ? 'Free head'
           : pin || full
             ? 'Current'
             : 'Single shot'
+      $('orangeKey').textContent = goal?.prediction ? 'Predicted launch' : 'Full TrackMan'
       $('orangeKey').hidden = !full
-      swing = swingFor(s)
+      swing = swingFor(calibrated && pin.delivery ? pin : s)
       frames = framesFor(s, pin, goal, swing)
     },
     visible(value) {

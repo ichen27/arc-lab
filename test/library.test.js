@@ -208,3 +208,38 @@ test('A full reference survives private storage and has its own landing miss', a
   assert.ok(!('path' in data.trackman))
   assert.deepEqual((await send(api + '/' + data.id)).data.trackman, asJSON(trackman))
 })
+
+test('Private predictions require authentication, never return training parameters and save only on request', async (t) => {
+  const options = library(t)
+  const path = api + '/predict'
+  const input = iron.current.input
+  const empty = await start(t, options)
+  assert.equal((await empty.send(path, 'POST', { input })).status, 404)
+  const model = {
+    aero: [0.21, 0.18, 0.1, 1.6, 3],
+    center: [100, 20, 0, 4000, 0],
+    scale: [20, 10, 5, 1000, 5],
+    low: [10, 1, -30, 0, -90],
+    high: [200, 65, 30, 14000, 90],
+    correction: [1, 1, 1, 120, 1].map((v) => [v, 0, 0, 0, 0, 0]),
+    residual: [[[1, 1, 1, 1], 1, 0.1]],
+  }
+  writeFileSync(join(options.dataDir, 'prediction.json'), JSON.stringify(model))
+  const { send } = await start(t, options)
+  assert.equal((await send('/prediction.json')).status, 404)
+  assert.match((await send('/')).data, /data-model="enabled"/)
+  assert.equal(
+    (await send(path, 'POST', { input }, { origin: 'https://elsewhere.example' })).status,
+    403,
+  )
+  assert.equal((await send(path, 'POST', { input: { ...input, spin: null } })).status, 400)
+  const { data, status, headers } = await send(path, 'POST', { input })
+  assert.equal(status, 200)
+  assert.equal(headers['cache-control'], 'private, no-store')
+  assert.doesNotMatch(JSON.stringify(data), /aero|correction|residual/)
+  assert.equal(data.reference.prediction, 'estimated')
+  assert.deepEqual((await send()).data.saved, [])
+  const saved = await send(api, 'POST', data)
+  assert.equal(saved.data.prediction, 'estimated')
+  assert.deepEqual((await send(api + '/' + saved.data.id)).data, data)
+})

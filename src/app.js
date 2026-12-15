@@ -26,7 +26,9 @@ import {
   StepBack,
   StepForward,
 } from 'lucide'
-import { simulate, initial, clubs, surfaces, limits, foot, mph, sample } from './physics.js'
+import { predict } from './storage.js'
+import { renderComparison, spinComparison } from './comparison.js'
+import { initial, clubs, surfaces, limits, foot, mph, sample } from './physics.js'
 import { createScene } from './scene.js'
 import { profiles, stock, deliveryLimits, example, impactShot } from './impact.js'
 import { enableStrike, showStrike, drawImpact, strikeLabel } from './diagrams.js'
@@ -85,6 +87,10 @@ const settings = { ...initial }
 const delivery = { ...example }
 let clubMode = false,
   inspect = false
+const hasModel = document.body.dataset.model === 'enabled'
+let predicting = false,
+  reference,
+  pending
 let shot,
   pin = null,
   trackman = null,
@@ -163,13 +169,14 @@ for (const [panel, keys] of Object.entries(controls))
       option(sel, key === 'engine' ? ['Dimple', 'Cannon'] : Object.keys(surfaces))
       sel.onchange = () => {
         settings[key] = sel.value
-        update()
+        conditionsChanged()
       }
       edits[key] = () => {
         sel.value = settings[key]
       }
       continue
     }
+    const apply = ['conditions', 'physics'].includes(panel) ? conditionsChanged : update
     const source = panel === 'delivery' ? delivery : settings
     const [label, unit] = fields[key],
       [min, max, step] = deliveryLimits[key] || limits[key]
@@ -206,11 +213,11 @@ for (const [panel, keys] of Object.entries(controls))
         return
       }
       source[key] = Math.max(min, Math.min(max, Number(number.value)))
-      update()
+      apply()
     }
     slider.oninput = () => {
       source[key] = Number(slider.value)
-      update()
+      apply()
     }
     edits[key] = () => {
       number.value = Number(source[key].toFixed(panel === 'launch' ? 2 : 5))
@@ -371,8 +378,40 @@ function seek(n, full = false) {
   }
   if (!inspect) scene.draw(full ? null : time)
 }
-function update(frozen = null, changed = true) {
+function busy(value) {
+  for (const id of [
+    'saveTest',
+    'saveFromLibrary',
+    'pin',
+    'export',
+    'launchShot',
+    'jsonTest',
+    'manualMode',
+    'clubMode',
+  ])
+    $(id).disabled = value
+  $('display').inert = value
+  $('predict').textContent = value
+    ? 'Predicting…'
+    : predicting
+      ? 'Prediction on · Exit comparison'
+      : 'Predict TrackMan'
+  $('predict').setAttribute('aria-pressed', predicting)
+  $('board').style.opacity = value ? '.45' : ''
+}
+async function update(frozen = null, changed = true, sourceOverride) {
   studio?.leavePortrait()
+  pending?.abort()
+  pending = null
+  busy(false)
+  const recorded =
+    !predicting &&
+    !frozen &&
+    (spinComparison(shot, pin, trackman) ||
+      (!shot && spinComparison(library.active()?.current, pin, trackman)))
+  const keepReference = recorded && controls.launch.every((k) => settings[k] === pin.input[k])
+  if (hasModel && recorded && !keepReference) predicting = true
+
   pause()
   for (const sync of Object.values(edits)) sync()
   const values = [settings.speed, settings.loft, settings.spin]
@@ -381,15 +420,57 @@ function update(frozen = null, changed = true) {
       settings.axis === 0 &&
       Object.keys(clubs).find((club) => clubs[club].every((value, i) => value === values[i]))) ||
     'custom'
-  if (clubMode) showStrike(delivery, pin)
+  if (clubMode) showStrike(delivery, predicting ? null : pin)
   try {
-    shot =
-      frozen ??
-      (clubMode ? impactShot(settings, delivery, environment.run) : environment.run(settings))
-    // An edit starts a public what-if comparison. Keep both archived paths
-    // immutable and move the Dimple pin to the same public coefficients.
-    if (!frozen && pin?.profile === 'Dimple calibrated') pin = simulate(pin.input)
+    if (frozen) shot = frozen
+    else if (!hasModel && (predicting || recorded)) {
+      throw Error(
+        'This comparison requires the private flight model. Restore it or close the test to experiment locally.',
+      )
+    } else if (predicting || keepReference) {
+      const source =
+        sourceOverride ??
+        (clubMode ? impactShot(settings, delivery, (input) => ({ input })) : { input: settings })
+      const task = new AbortController()
+      pending = task
+      busy(true)
+      if (library.active()) $('restoreTest').disabled = false
+      try {
+        await new Promise((resolve) => setTimeout(resolve, 70))
+        if (task.signal.aborted) return
+        const result = await predict(
+          {
+            ...environment.options(),
+            input: source.input,
+            delivery: source.delivery,
+            recorded: keepReference ? reference : undefined,
+          },
+          task.signal,
+        )
+        if (task.signal.aborted) return
+        shot = unpackShot(result.current)
+        pin = unpackShot(result.pinned)
+        trackman = unpackShot(result.trackman)
+        reference = result.reference
+      } catch (e) {
+        if (task.signal.aborted) return
+        throw e
+      } finally {
+        if (!task.signal.aborted) {
+          pending = null
+          busy(false)
+        }
+      }
+    } else {
+      shot = sourceOverride
+        ? { ...environment.run(sourceOverride.input), delivery: sourceOverride.delivery }
+        : clubMode
+          ? impactShot(settings, delivery, environment.run)
+          : environment.run(settings)
+    }
   } catch (error) {
+    $('board').hidden = true
+    $('jsonTest').disabled = true
     $('warning').hidden = false
     $('warning').textContent = error.message
     shot = null
@@ -412,7 +493,16 @@ function update(frozen = null, changed = true) {
   }
   for (const el of $('views').children) el.disabled = false
   $('expand').disabled = false
-  if (clubMode) drawImpact(delivery, shot, pin)
+  const compared = spinComparison(shot, pin, trackman)
+  if (clubMode) drawImpact(delivery, compared ? pin : shot, compared ? null : pin)
+  $('pin').hidden = compared
+  $('current').textContent = compared
+    ? reference?.prediction
+      ? 'Predicted spin'
+      : 'TrackMan spin'
+    : 'Current'
+  $('reference').textContent = compared ? 'Dimple' : 'Pinned'
+  renderComparison(shot, pin, trackman, reference)
   $('display').inert = false
   $('display').style.opacity = ''
   $('warning').hidden = true
@@ -422,8 +512,8 @@ function update(frozen = null, changed = true) {
   results()
   library.refresh(changed)
   syncTimeline()
-  if (inStudio()) studio.set(shot, pin, library.reference(), trackman)
-  else if (!inspect) scene.show(shot, pin, library.reference(), trackman)
+  if (inStudio()) studio.set(shot, pin, reference, trackman)
+  else if (!inspect) scene.show(shot, pin, reference, trackman)
   // Show the comparison immediately. Play still starts at address.
   seek(inStudio() ? replayPreview(shot, pin, trackman) : 0, true)
 }
@@ -436,7 +526,7 @@ function animate(now) {
 }
 function play(fromStart) {
   studio?.leavePortrait()
-  if (!shot) return
+  if (!shot || pending) return
   if (inspect) setView(view)
   if (playing && !fromStart) {
     pause()
@@ -483,6 +573,7 @@ $('pin').onclick = () => {
   update(shot)
 }
 $('reset').onclick = () => {
+  if (library.active()) return library.restoreOriginal()
   environment.reset()
   Object.assign(settings, initial)
   Object.assign(delivery, example)
@@ -534,11 +625,11 @@ function setView(next) {
   } else if (isStudio) {
     $('readout').hidden = true
     if (shot) {
-      studio.set(shot, pin, library.reference(), trackman)
+      studio.set(shot, pin, reference, trackman)
       seek(preview ? replayPreview(shot, pin, trackman) : time, preview)
     }
   } else {
-    if ((wasInspecting || wasStudio) && shot) scene.show(shot, pin, library.reference(), trackman)
+    if ((wasInspecting || wasStudio) && shot) scene.show(shot, pin, reference, trackman)
     scene.view(view)
     if (shot) seek(time, preview)
     $('readout').hidden = preview
@@ -563,12 +654,70 @@ function selectMode(impact, replay = false, frozen = null) {
   setView(replay || frozen ? flightView : impact ? 'Impact' : view)
   update(frozen, !frozen)
 }
+function sourceShot() {
+  return predicting || spinComparison(shot, pin, trackman) ? pin : shot
+}
+function switchInputs(impact) {
+  if (!library.active() && !predicting) {
+    location.hash = impact
+      ? inStudio()
+        ? 'studio'
+        : 'impact'
+      : inStudio()
+        ? 'studio-launch'
+        : 'launch'
+    return
+  }
+  const source = sourceShot()
+  if (!shot || !source) {
+    if (!impact) selectMode(false, true)
+    return
+  }
+  if (impact && !source.delivery) {
+    pause()
+    $('experimentClub').value = ''
+    $('clubExperiment').showModal()
+    return
+  }
+  Object.assign(settings, source.input)
+  selectMode(impact, true, shot)
+}
+option($('experimentClub'), Object.keys(profiles))
+$('keepLaunch').onclick = () => $('clubExperiment').close()
+$('experimentForm').onsubmit = (e) => {
+  e.preventDefault()
+  $('clubExperiment').close()
+  const club = $('experimentClub').value
+  Object.assign(delivery, stock(club))
+  $('profile').value = club
+  predicting = hasModel
+  reference = pin = trackman = null
+  selectMode(true, true)
+}
 $('manualMode').onclick = () => {
-  if (clubMode) location.hash = inStudio() ? 'studio-launch' : 'launch'
+  if (clubMode) switchInputs(false)
 }
 $('clubMode').onclick = () => {
-  if (!clubMode) location.hash = inStudio() ? 'studio' : 'impact'
+  if (!clubMode) switchInputs(true)
   else setView('Impact')
+}
+$('predict').hidden = !hasModel
+$('predict').onclick = () => {
+  const source = sourceShot()
+  if (source && !pending && !clubMode) Object.assign(settings, source.input)
+  predicting = !predicting
+  if (!library.active())
+    history.replaceState(
+      null,
+      '',
+      predicting ? (clubMode ? '#predict-club' : '#predict') : clubMode ? '#impact' : '#launch',
+    )
+  reference = pin = trackman = null
+  update(
+    null,
+    true,
+    predicting && source ? { input: source.input, delivery: source.delivery } : undefined,
+  )
 }
 $('seeImpact').onclick = () => {
   setView('Impact')
@@ -577,6 +726,10 @@ $('seeImpact').onclick = () => {
 async function route() {
   const hash = location.hash
   if (hash === '#woods-2019' || hash === '#iron-study') {
+    if (library.active()) $('leaveTest').click()
+    predicting = false
+    reference = pin = trackman = null
+    history.replaceState(null, '', hash)
     if (hash === '#iron-study') {
       Object.assign(delivery, stock('8 Iron'))
       $('profile').value = '8 Iron'
@@ -593,6 +746,13 @@ async function route() {
       $('playbackSpeed').value = '.25'
       scrub(swingEvents(shot).top)
     }
+    return
+  }
+  if (hasModel && ['', '#predict', '#predict-club'].includes(hash)) {
+    if (library.active()) $('leaveTest').click()
+    predicting = true
+    history.replaceState(null, '', hash === '#predict-club' ? '#predict-club' : '#predict')
+    selectMode(hash === '#predict-club', true)
     return
   }
   const direct = hash.match(/^#replay\/(archive-\d+|[a-f0-9-]{36}|example-\d+)$/)
@@ -619,7 +779,12 @@ async function route() {
     return
   }
   const studioView = hash === '#studio' || hash === '#unity'
-  selectMode(hash === '#impact' || studioView, studioView || hash === '#studio-launch')
+  const impact = hash === '#impact' || studioView
+  if (library.active() || predicting) {
+    if (impact !== clubMode) switchInputs(impact)
+    return
+  }
+  selectMode(impact, studioView || hash === '#studio-launch')
 }
 window.onhashchange = route
 $('home').onclick = () => {
@@ -634,7 +799,7 @@ $('expand').onclick = () => {
   $('expand').replaceChildren(icon(expanded ? 'shrink' : 'expand'))
   $('expand').title = expanded ? 'Exit expanded view' : 'Expand view'
   $('expand').setAttribute('aria-label', $('expand').title)
-  for (const el of document.querySelectorAll('header,aside,.results,#loadedTest'))
+  for (const el of document.querySelectorAll('header,aside,.results,#loadedTest,#board'))
     el.inert = expanded
 }
 $('guide').onclick = () => {
@@ -660,26 +825,40 @@ document.onkeydown = (e) => {
 }
 $('export').onclick = () => {
   const link = document.createElement('a')
-  link.href = URL.createObjectURL(new Blob([csv(shot, pin, trackman)], { type: 'text/csv' }))
+  link.href = URL.createObjectURL(
+    new Blob([csv(shot, pin, trackman, reference)], { type: 'text/csv' }),
+  )
   link.download = pin ? 'arc-lab-comparison.csv' : 'arc-lab-shot.csv'
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 1000)
 }
-const environment = setupConditions(pause, update)
+function conditionsChanged() {
+  const current = sourceShot()
+  if (pending || !current || (!library.active() && !predicting)) return update()
+  // Conditions change flight only. Retain the launch even for an imported
+  // impact experiment whose delivery was solved by a different model.
+  const input = { ...settings }
+  for (const key of controls.launch) input[key] = current.input[key]
+  update(null, true, { input, delivery: current.delivery })
+}
+const environment = setupConditions(pause, conditionsChanged)
 const library = setupLibrary({
   pause,
-  shots: () => ({ shot, pin, trackman }),
+  shots: () => ({ shot, pin, trackman, reference }),
   restore(test, id) {
     const frozen = unpackShot(test.current)
     pin = test.pinned ? unpackShot(test.pinned) : null
     trackman = test.trackman ? unpackShot(test.trackman) : null
-    environment.reset(frozen)
-    Object.assign(settings, frozen.input)
-    Object.assign(delivery, test.current.delivery || example)
+    reference = test.reference
+    predicting = Boolean(test.reference?.prediction)
+    const source = spinComparison(frozen, pin, trackman) ? pin : frozen
+    environment.reset(source)
+    Object.assign(settings, source.input)
+    if (source.delivery) Object.assign(delivery, source.delivery)
     $('profile').value = Object.keys(example).every((k) => delivery[k] === example[k])
       ? 'example'
       : delivery.club
-    const mode = !!frozen.delivery
+    const mode = !!source.delivery
     history.replaceState(
       null,
       '',
@@ -690,6 +869,8 @@ const library = setupLibrary({
     selectMode(mode, true, frozen)
   },
   exit() {
+    reference = null
+    predicting = false
     trackman = null
     pin = null
     environment.reset()

@@ -3,9 +3,10 @@ import { validateTest } from '../packages/physics/contract.js'
 
 export const privateLibrary = document.body.dataset.library === 'private'
 
-async function request(id = '', method = 'GET', data) {
+async function request(id = '', method = 'GET', data, signal) {
   const response = await fetch('/api/tests' + (id ? '/' + encodeURIComponent(id) : ''), {
     method,
+    signal,
     mode: 'same-origin',
     redirect: 'error',
     headers: { 'X-Arc-Lab': '1', ...(data && { 'Content-Type': 'application/json' }) },
@@ -58,4 +59,15 @@ export async function saveTest(data) {
 }
 export function deleteTest(id) {
   return privateLibrary ? request(id, 'DELETE') : local((store) => store.delete(id), true)
+}
+
+export async function predict(data, signal) {
+  if (!privateLibrary) throw Error('Predictions require the private model.')
+  try {
+    return validateTest(await request('predict', 'POST', data, signal))
+  } catch {
+    throw Error(
+      'Prediction unavailable. Check the launch settings and private connection, or exit prediction mode.',
+    )
+  }
 }

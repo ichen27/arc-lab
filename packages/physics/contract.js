@@ -202,6 +202,11 @@ function reference(raw) {
   for (const key of ['speed', 'loft', 'direction']) {
     if (raw[key] !== undefined) metrics[key] = number(raw[key], ...launchBounds[key], key)
   }
+  if (raw.prediction !== undefined) {
+    if (!['estimated', 'extrapolated'].includes(raw.prediction))
+      throw Error('Invalid prediction status.')
+    metrics.prediction = raw.prediction
+  }
   return metrics
 }
 
@@ -220,6 +225,8 @@ export function validateTest(value) {
       throw Error('Full TrackMan requires all five matching reference launch values.')
     result.trackman = flight
   }
+  if (result.reference?.prediction && (!result.pinned || !result.trackman))
+    throw Error('Predictions require all three flight paths.')
   return result
 }
 
