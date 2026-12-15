@@ -32,7 +32,7 @@ export function portraitFrame(rig, fov) {
 }
 
 // Only send geometry. The browser retains the test, notes, inputs and clock.
-export function framesFor(shot, pin, reference, swing) {
+export function framesFor(shot, pin, reference, swing, chip = false) {
   const current = trailFor(shot)
   const pinned = trailFor(pin)
   const goal = reference && targetPoint(reference)
@@ -46,6 +46,7 @@ export function framesFor(shot, pin, reference, swing) {
     target: goal ? [goal.x, goal.y, 0] : [],
     trail,
     pose: unityPose(swing, time),
+    chip,
   })
 }
 

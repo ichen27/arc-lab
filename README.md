@@ -18,7 +18,7 @@ Save [arc-lab.html](examples/arc-lab.html) with GitHub’s Download raw file but
 
 ### Inspect the 2019 finish
 
-Select **Woods ’19** in the Unity v2 player to orbit the [static Tiger Woods sculpture](examples/woods-2019.glb). Open `#iron-study` for a separate quarter-speed 8-iron demonstration with the range golfer. [Reference footage, sources and controls](docs/portrait.md).
+The [Unity v3 player](docs/unity.md) features a stylized 2019 Tiger Woods swing. Open `#wood-study`, `#iron-study`, `#wedge-study` or `#chip-study` and press Play. Full wedges share the iron action. **Sand wedge · Chip** selects the shorter stroke explicitly. The poses are illustrative. [Half-speed preview](examples/woods-swings.mp4) · [Sources and controls](docs/portrait.md).
 
 ### Save and revisit tests
 
@@ -93,7 +93,7 @@ The playground simulates one regulation ball over level ground using public exam
 | [Desktop](examples/arc-lab.png) and [phone](examples/phone.png) | Browser screenshots of the default shot |
 | [3D setup](examples/studio.png), [flight](examples/chase.png) and [mobile free roam](examples/roam.png) | Camera and timeline examples for the 7 iron |
 | [2019 sculpture](examples/woods-2019.glb) · [Unity preview](examples/woods-2019.png) · [source](src/portrait/) | Static model, unrigged, dimensions in metres |
-| [Mid-iron example](examples/mid-iron.png) | Original range golfer at the top of the swing |
+| [Mid-iron example](examples/mid-iron.png) | 2019 player at the top of the swing |
 | [Impact desktop](examples/impact.png) and [phone](examples/impact-mobile.png) | 7 iron example with side and overhead views |
 | [Strike comparison](examples/strike.png) and [CSV](examples/strike.csv) | 20 mm toe impact and the centered baseline with both delivery inputs and paths |
 | [No lift](examples/no-lift.png) and [CSV](examples/no-lift.csv) | Comparison and full time series exported from the app |

@@ -30,6 +30,14 @@ export function stock(club) {
   const [, clubSpeed, dynamicLoft, attack] = profiles[club]
   return { club, clubSpeed, dynamicLoft, attack, face: 0, path: 0, side: 0, height: 0 }
 }
+// A reduced-speed demonstration. A full wedge always retains its full swing.
+export const chipExample = Object.freeze({
+  ...stock('Sand wedge'),
+  chip: true,
+  clubSpeed: 34,
+  dynamicLoft: 38,
+  attack: -4,
+})
 export const example = Object.freeze({
   ...stock('7 Iron'),
   clubSpeed: 92.2,

@@ -30,7 +30,7 @@ import { predict } from './storage.js'
 import { renderComparison, spinComparison } from './comparison.js'
 import { initial, clubs, surfaces, limits, foot, mph, sample } from './physics.js'
 import { createScene } from './scene.js'
-import { profiles, stock, deliveryLimits, example, impactShot } from './impact.js'
+import { profiles, stock, deliveryLimits, example, chipExample, impactShot } from './impact.js'
 import { enableStrike, showStrike, drawImpact, strikeLabel } from './diagrams.js'
 import { createStudio } from './replay/studio.js'
 import { address, replayEnd, replayPreview, swingEvents } from './replay/motion.js'
@@ -77,6 +77,14 @@ function icon(name) {
 for (const el of document.querySelectorAll('[data-icon]')) el.replaceWith(icon(el.dataset.icon))
 const scene = createScene($('range'))
 const hasUnity = Boolean(globalThis.ARC_UNITY)
+if (globalThis.ARC_WOODS) {
+  $('studyTitle').textContent = 'Tiger’s swing · ¼ speed'
+  $('studyText').textContent =
+    'Choose a swing, then press Play to start from setup. Poses and timing are approximate.'
+  $('studyLinks').hidden = false
+  $('ironStudy').lastChild.textContent = '8 iron'
+  $('showPortrait').title = 'Tiger Woods · View model and swing studies'
+}
 const flightView = hasUnity ? 'Studio' : 'Side'
 $('studioView').hidden = !hasUnity
 let studio
@@ -85,6 +93,21 @@ const startTime = () => (inStudio() ? address : 0)
 const endTime = () => replayEnd(shot, inStudio() ? pin : null, inStudio() ? trackman : null)
 const settings = { ...initial }
 const delivery = { ...example }
+function setDelivery(preset) {
+  delete delivery.chip
+  Object.assign(delivery, preset)
+}
+const studies = new Map([
+  ['#wood-study', '3 Wood'],
+  ['#iron-study', '8 Iron'],
+  ['#wedge-study', 'Sand wedge'],
+  ['#chip-study', 'chip'],
+])
+function presetFor(name) {
+  if (name === 'example') return example
+  if (name === 'chip') return chipExample
+  return stock(name)
+}
 let clubMode = false,
   inspect = false
 const hasModel = document.body.dataset.model === 'enabled'
@@ -136,9 +159,10 @@ function option(select, items) {
 enableStrike(delivery, update)
 $('profile').add(new Option('7 Iron · Example', 'example'))
 option($('profile'), Object.keys(profiles))
+$('profile').add(new Option('Sand wedge · Chip', 'chip'))
 $('profile').onchange = () => {
   const name = $('profile').value
-  Object.assign(delivery, name === 'example' ? example : stock(name))
+  setDelivery(presetFor(name))
   update()
 }
 option($('club'), Object.keys(clubs))
@@ -314,6 +338,8 @@ function results() {
       }
     }
     if (shot.delivery && pin.delivery) {
+      if (Boolean(shot.delivery.chip) !== Boolean(pin.delivery.chip))
+        changes.push(shot.delivery.chip ? 'Chip' : 'Full swing')
       if (shot.delivery.club !== pin.delivery.club)
         changes.push(pin.delivery.club + ' → ' + shot.delivery.club)
       if (strikeLabel(shot.delivery) !== strikeLabel(pin.delivery))
@@ -552,7 +578,7 @@ $('time').oninput = () => {
 function eventTimes() {
   return {
     start: address,
-    ...swingEvents(shot),
+    ...swingEvents(sourceShot() ?? shot),
     impact: 0,
     apex: shot.apex.t,
     landing: shot.hang,
@@ -576,7 +602,7 @@ $('reset').onclick = () => {
   if (library.active()) return library.restoreOriginal()
   environment.reset()
   Object.assign(settings, initial)
-  Object.assign(delivery, example)
+  setDelivery(example)
   $('profile').selectedIndex = 0
   $('club').selectedIndex = 0
   scene.reset()
@@ -688,7 +714,7 @@ $('experimentForm').onsubmit = (e) => {
   e.preventDefault()
   $('clubExperiment').close()
   const club = $('experimentClub').value
-  Object.assign(delivery, stock(club))
+  setDelivery(stock(club))
   $('profile').value = club
   predicting = hasModel
   reference = pin = trackman = null
@@ -725,14 +751,15 @@ $('seeImpact').onclick = () => {
 }
 async function route() {
   const hash = location.hash
-  if (hash === '#woods-2019' || hash === '#iron-study') {
+  if (hash === '#woods-2019' || studies.has(hash)) {
     if (library.active()) $('leaveTest').click()
     predicting = false
     reference = pin = trackman = null
     history.replaceState(null, '', hash)
-    if (hash === '#iron-study') {
-      Object.assign(delivery, stock('8 Iron'))
-      $('profile').value = '8 Iron'
+    if (studies.has(hash)) {
+      const name = studies.get(hash)
+      setDelivery(presetFor(name))
+      $('profile').value = name
     }
     selectMode(true, true)
     if (hash === '#woods-2019') {
@@ -744,7 +771,7 @@ async function route() {
     } else if (inStudio()) {
       studio.selectCamera('Line')
       $('playbackSpeed').value = '.25'
-      scrub(swingEvents(shot).top)
+      seek(swingEvents(shot).top, true)
     }
     return
   }
@@ -854,10 +881,12 @@ const library = setupLibrary({
     const source = spinComparison(frozen, pin, trackman) ? pin : frozen
     environment.reset(source)
     Object.assign(settings, source.input)
-    if (source.delivery) Object.assign(delivery, source.delivery)
+    setDelivery(source.delivery ?? example)
     $('profile').value = Object.keys(example).every((k) => delivery[k] === example[k])
       ? 'example'
-      : delivery.club
+      : delivery.chip
+        ? 'chip'
+        : delivery.club
     const mode = !!source.delivery
     history.replaceState(
       null,
@@ -875,7 +904,7 @@ const library = setupLibrary({
     pin = null
     environment.reset()
     Object.assign(settings, initial)
-    Object.assign(delivery, example)
+    setDelivery(example)
     $('profile').selectedIndex = 0
     history.replaceState(null, '', '#launch')
     selectMode(false)

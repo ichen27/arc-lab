@@ -154,7 +154,7 @@ function trousers(parent, tools) {
     shoe(parent, tools, s === 1)
   }
 }
-function shirt(parent, { loft, line }) {
+function shirt(parent, { loft, line }, neutral = false) {
   loft(
     parent,
     red,
@@ -178,7 +178,7 @@ function shirt(parent, { loft, line }) {
       [1535, 207, 125, -14, 25, 0.67],
       [1564, 147, 99, -11, 28, 0.6],
       [1583, 82, 77, -7, 34, 0.48],
-    ],
+    ].map((row) => (neutral ? [row[0] - 1000, row[1], row[2]] : row)),
     (p, a, i) => {
       const w =
         (i < 12 ? 1 : 0.48) *
@@ -187,10 +187,11 @@ function shirt(parent, { loft, line }) {
           2 * Math.sin(a * 12 - i * 0.8))
       p.z += w * Math.cos(a)
       p.x += w * Math.sin(a)
-      p.y += Math.sin(a * 2 + i * 0.41) * 9 - Math.sin(a) * Math.max(0, i - 7) * 2.8
+      if (!neutral) p.y += Math.sin(a * 2 + i * 0.41) * 9 - Math.sin(a) * Math.max(0, i - 7) * 2.8
     },
     56,
   )
+  if (neutral) return
   loft(parent, skin, [
     [1545, 77, 69, -7, 41],
     [1616, 64, 68, -3, 48],
@@ -218,16 +219,20 @@ function shirt(parent, { loft, line }) {
   line(parent, hem, 1.1, band)
 }
 
-function arms(parent, tools) {
+function arms(parent, tools, rig = null) {
   const { span, oval, block, line } = tools
   const shaft = vector([-0.86, 0.437, -0.32]).normalize()
   const point = (d) => vector([327, 1729, 108]).addScaledVector(shaft, d).toArray()
   for (const lead of [true, false]) {
     const arm = group(parent, lead ? 'Lead arm and glove' : 'Trail arm')
-    const shoulder = lead ? [133, 1464, -91] : [-153, 1502, 136]
-    const elbow = lead ? [403, 1421, 27] : [108, 1462, 324]
-    const hand = point(lead ? -39 : 39)
-    const cloth = group(arm, 'Sleeve')
+    const shoulder = rig ? [0, 0, 0] : lead ? [133, 1464, -91] : [-153, 1502, 136]
+    const elbow = rig ? [0, 1000, 0] : lead ? [403, 1421, 27] : [108, 1462, 324]
+    const hand = rig ? [0, 2000, 0] : point(lead ? -39 : 39)
+    const side = lead ? 'Lead' : 'Trail'
+    const upper = rig ? group(rig, side + 'Arm') : arm
+    const lower = rig ? group(rig, side + 'Forearm') : arm
+    if (rig) lower.position.y = -1000
+    const cloth = group(upper, 'Sleeve')
     span(cloth, red, shoulder, elbow, [
       [-0.26, 24],
       [-0.19, 64],
@@ -245,7 +250,7 @@ function arms(parent, tools) {
       [0.616, 76.7],
       [0.625, 76.2],
     ])
-    span(arm, skin, shoulder, elbow, [
+    span(upper, skin, shoulder, elbow, [
       [0.57, 65],
       [0.69, 64],
       [0.82, 55],
@@ -254,7 +259,7 @@ function arms(parent, tools) {
       [1.09, 26],
       [1.12, 5],
     ])
-    span(arm, skin, elbow, hand, [
+    span(lower, skin, elbow, hand, [
       [-0.09, 27],
       [-0.033, 42],
       [0.06, 47],
@@ -268,19 +273,19 @@ function arms(parent, tools) {
     ])
     const shade = lead ? white : skin
     if (lead) {
-      span(arm, shade, elbow, hand, [
+      span(lower, shade, elbow, hand, [
         [0.75, 34],
         [0.78, 36],
         [0.88, 35],
         [0.96, 39],
       ])
-      span(arm, piping, elbow, hand, [
+      span(lower, piping, elbow, hand, [
         [0.78, 36.5],
         [0.8, 36.5],
       ])
     }
-    const grip = group(arm, 'Grip', hand)
-    grip.quaternion.setFromUnitVectors(vector([1, 0, 0]), shaft.clone().negate())
+    const grip = rig ? group(rig, side + 'Hand') : group(arm, 'Grip', hand)
+    if (!rig) grip.quaternion.setFromUnitVectors(vector([1, 0, 0]), shaft.clone().negate())
     oval(grip, shade, [0, -11, lead ? -10 : 11], [49, 42, 33])
     for (let i = 0; i < 4; i++) {
       const x = i * 19 - 28,
@@ -300,6 +305,7 @@ function arms(parent, tools) {
     ])
     if (lead) block(grip, leather, [7, -25, -38], [40, 21, 4])
   }
+  if (rig) return
   const club = group(parent, 'Blade iron')
   span(club, steel, point(0), point(804), [
     [0, 7.5],
@@ -338,4 +344,70 @@ export function portrait() {
   arms(root, tools)
   portraitHead(group(root, 'Portrait', [-6, 1723, 68], -0.064, -0.104), tools)
   return root
+}
+
+// Separate pivot-local meshes for the Web player. The elbow and knee spans
+// use unit lengths. The shirt keeps its cross-sections for the spine twist.
+export function playerParts() {
+  const rig = new Group()
+  rig.scale.setScalar(0.001)
+  const tools = studioTools()
+  portraitHead(group(rig, 'Head'), tools)
+  shirt(group(rig, 'Shirt'), tools, true)
+  arms(new Group(), tools, rig)
+  const lower = new Group()
+  trousers(lower, tools)
+  for (const name of ['Lead shoe', 'Trail shoe', 'Belt']) {
+    const piece = lower.getObjectByName(name)
+    piece.name = name.replace(' shoe', 'Shoe')
+    piece.position.set(0, 0, 0)
+    piece.quaternion.identity()
+    rig.add(piece)
+  }
+  for (const side of ['Lead', 'Trail']) {
+    const wrinkles = (p, a, i) => {
+      p.z += Math.sin(4 * a + 1.8 * i) * 3 + Math.sin(7 * a - 0.7 * i) * 1.8
+      p.y += Math.sin(2 * a + 0.5 * i) * 10
+    }
+    tools.loft(
+      group(rig, side + 'Thigh'),
+      black,
+      [
+        [-106, 68, 90],
+        [-36, 92, 113],
+        [75, 99, 114],
+        [244, 96, 109],
+        [485, 87, 99],
+        [706, 77, 86],
+        [917, 69, 74],
+        [964, 71, 77],
+        [1000, 68, 73],
+        [1075, 56, 60],
+        [1100, 42, 43],
+      ],
+      wrinkles,
+    )
+    tools.loft(
+      group(rig, side + 'Shin'),
+      black,
+      [
+        [-85, 51, 52],
+        [-31, 65, 72],
+        [8, 69, 73],
+        [55, 66, 70],
+        [100, 67, 73],
+        [227, 65, 71],
+        [522, 63, 68],
+        [720, 61, 65],
+        [841, 60, 67],
+        [900, 66, 70],
+        [940, 64, 68],
+        [970, 68, 72],
+        [1000, 66, 72],
+      ],
+      wrinkles,
+    )
+  }
+  rig.updateMatrixWorld()
+  return rig
 }

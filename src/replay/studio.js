@@ -1,7 +1,7 @@
 import { spinComparison } from '../comparison.js'
 import { PerspectiveCamera } from 'three'
 import { sample, foot, mph, yard } from '../physics.js'
-import { ballAt, swingFor, phaseAt, address } from './motion.js'
+import { ballAt, swingFor, swingFamily, phaseAt, address } from './motion.js'
 import { createUnityReplay, framesFor, portraitFrame } from './unity.js'
 import { referenceTrail } from './reference-trail.js'
 import { CameraRig, bindControls } from './camera.js'
@@ -14,7 +14,7 @@ export function createStudio(canvas, onSpace, pause) {
   const rig = new CameraRig()
   const unity = createUnityReplay(() => draw(time))
   let shot,
-    swing,
+    motionSource,
     pinned,
     trackman,
     target,
@@ -107,7 +107,7 @@ export function createStudio(canvas, onSpace, pause) {
       return
     }
     const p = sample(shot.path, time)
-    $('phase').textContent = phaseAt(shot, t)
+    $('phase').textContent = phaseAt(shot, t, motionSource)
     const speed = t < 0 || t >= shot.end.t ? 0 : p.speed / mph
     $('telemetry').textContent =
       speed.toFixed(1) +
@@ -178,8 +178,10 @@ export function createStudio(canvas, onSpace, pause) {
             : 'Single shot'
       $('orangeKey').textContent = goal?.prediction ? 'Predicted launch' : 'Full TrackMan'
       $('orangeKey').hidden = !full
-      swing = swingFor(calibrated && pin.delivery ? pin : s)
-      frames = framesFor(s, pin, goal, swing)
+      motionSource = calibrated && pin.delivery ? pin : s
+      const family = swingFamily(motionSource)
+      if (globalThis.ARC_WOODS) $('lensHint').title = 'Tiger Woods · 2019 · ' + family
+      frames = framesFor(s, pin, goal, swingFor(motionSource), family === 'Chip')
     },
     visible(value) {
       active = value
