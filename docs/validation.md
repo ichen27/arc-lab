@@ -12,7 +12,7 @@ The suite also checks both engines against the analytic gravity-only trajectory,
 
 ## Browser checks
 
-1. Open the production server and confirm the driver shows 235.5 yd carry. Check the 3D, Side and Top views. Drag to orbit, reset the camera and expand the view. Escape should restore the dashboard.
+1. Open the production server and confirm the driver shows 235.5 yd carry. Check the Range, Side and Top views. Drag to orbit, reset the camera and expand the view. Escape should restore the dashboard.
 2. Pin the shot. Change Physics to Cannon and confirm 234.7 yd. Return to Dimple, set lift and drag to zero and confirm 226.3 yd. Restore drag to 100% and confirm 148.1 yd. Compare with [the exported example](../examples/no-lift.csv).
 3. Change club, spin axis, wind, gravity and surface. Check that Reset restores the default shot and keeps the pin. Unpin and check that the second path disappears.
 4. Play at 2×, pause and scrub the timeline. Inspect the readout. Repeat at narrow screen widths and check that the controls stay within the viewport.
@@ -26,3 +26,13 @@ The suite also checks both engines against the analytic gravity-only trajectory,
 3. Change wind and engine, then alternate between Ball launch and Club impact. Check that delivery and manual launch settings persist independently, conditions are shared, and both kinds of shots can be pinned.
 4. Try the driver with face set to 20°. The unsupported spin axis should leave the delivery diagrams editable and disable playback and export. Reset should restore a valid launch with the pin intact.
 5. Repeat at phone width. Tap the face, check the summary and use View impact. Open the standalone file with networking disabled and verify launch, pinning and playback.
+
+
+## 3D replay checks
+
+The automated suite verifies the world and time mapping, contact point and face angles, club speed and direction around impact, fixed club length, reversible scrubbing, deterministic follow camera and independent free movement. Numerical checks establish the constraints imposed on the animation. They cannot validate a physical swing.
+
+1. Open `#studio`. Check the 7 iron in the address position at −1.40 s. Jump to Impact, step back 10 ms, play at 0.05× and then change to 4×. Pause and scrub. Verify that the golfer, club, ball and tracer all move together.
+2. Jump to Apex at 3.14 s. Check 104.0 ft. In Free roam, enable Track ball. Move sideways and up while paused. The image must change while the clock stays put. Jump to Landing. The ring should stay centered. Drag to release the lock. Rest should report zero speed.
+3. Try Tee view, Face on and Orbit ball. Check zoom, reset, expand, Escape and the trail toggle. Compare carry before and after changing cameras. Pin and change one input. Check the previous path, both engine options and the switch between Ball launch and Club impact.
+4. Repeat with the offline file and a narrow viewport. Check touch movement, pinch zoom, tracking, scrubbing and landscape expansion. With WebGL 2 disabled, check that 3D replay offers guidance and the other views remain functional.
