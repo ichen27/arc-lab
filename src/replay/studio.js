@@ -1,13 +1,13 @@
 import { PerspectiveCamera } from 'three'
 import { sample, foot, mph, yard } from '../physics.js'
 import { ballAt, swingFor, phaseAt, address } from './motion.js'
-import { createUnityReplay, framesFor } from './unity.js'
+import { createUnityReplay, framesFor, portraitFrame } from './unity.js'
 import { referenceTrail } from './reference-trail.js'
 import { CameraRig, bindControls } from './camera.js'
 
 const $ = (id) => document.getElementById(id)
 // Unity owns the only 3D scene. This camera projects the comparison guide.
-export function createStudio(canvas, onSpace) {
+export function createStudio(canvas, onSpace, pause) {
   const camera = new PerspectiveCamera(41, 1, 0.012, 3900)
   const drawReference = referenceTrail($('referenceTrail'))
   const rig = new CameraRig()
@@ -21,7 +21,16 @@ export function createStudio(canvas, onSpace) {
     time = address,
     active = false,
     trails = true
+  let previousRig
+  const portraitCameras = document.querySelectorAll('[data-portrait]')
+  const inspecting = () => Boolean(previousRig)
   function sync() {
+    for (const button of portraitCameras)
+      button.setAttribute('aria-pressed', button.dataset.portrait === rig.mode)
+    $('portraitNotes').hidden = $('portraitControls').hidden = !inspecting()
+    $('lenses').hidden = $('events').hidden = inspecting()
+    $('display').classList.toggle('portrait', inspecting())
+    document.body.classList.toggle('viewingModel', inspecting())
     $('camera').value = rig.mode
     $('roam').hidden = $('track').hidden = rig.mode !== 'Free'
     $('track').setAttribute('aria-pressed', rig.lock)
@@ -31,6 +40,11 @@ export function createStudio(canvas, onSpace) {
   function render() {
     if (!active || !shot || !canvas.clientWidth || !canvas.clientHeight) return
     rig.update(shot, time, camera.aspect)
+    if (inspecting()) {
+      $('locator').hidden = $('pathKey').hidden = $('referenceTrail').hidden = true
+      unity.draw(portraitFrame, rig, camera.fov)
+      return
+    }
     camera.position.copy(rig.eye)
     camera.lookAt(rig.aim)
     camera.updateMatrixWorld()
@@ -59,10 +73,38 @@ export function createStudio(canvas, onSpace) {
     render()
   }
   new ResizeObserver(resize).observe(canvas)
-  const stop = bindControls(canvas, rig, render, sync, onSpace)
+  const stop = bindControls(canvas, rig, render, sync, onSpace, () => !inspecting())
+  function showPortrait(mode = 'Portrait') {
+    if (!globalThis.ARC_PORTRAIT || !active) return
+    pause()
+    stop()
+    if (!previousRig) previousRig = { ...rig, eye: rig.eye.clone(), aim: rig.aim.clone() }
+    rig.reset(mode)
+    sync()
+    draw(time)
+  }
+  function leavePortrait() {
+    if (!inspecting()) return
+    stop()
+    Object.assign(rig, previousRig)
+    previousRig = null
+    if (location.hash === '#woods-2019') history.replaceState(null, '', '#studio')
+    sync()
+    draw(time)
+  }
+  $('showPortrait').hidden = !globalThis.ARC_PORTRAIT
+  $('showPortrait').onclick = () => showPortrait()
+  $('leavePortrait').onclick = leavePortrait
+  for (const button of portraitCameras) button.onclick = () => showPortrait(button.dataset.portrait)
   function draw(t) {
     if (!shot || !active) return
     time = t
+    if (inspecting()) {
+      $('phase').textContent = 'Tiger Woods · 2019'
+      $('telemetry').textContent = 'Static finish'
+      render()
+      return
+    }
     const p = sample(shot.path, time)
     $('phase').textContent = phaseAt(shot, t)
     const speed = t < 0 || t >= shot.end.t ? 0 : p.speed / mph
@@ -102,6 +144,13 @@ export function createStudio(canvas, onSpace) {
   }
   sync()
   return {
+    showPortrait,
+    leavePortrait,
+    selectCamera(mode) {
+      rig.select(mode)
+      sync()
+      render()
+    },
     set(s, pin, goal, full) {
       if (shot === s && pinned === pin && target === goal && trackman === full) return
       trackman = full
@@ -135,6 +184,7 @@ export function createStudio(canvas, onSpace) {
       else resize()
     },
     reset() {
+      if (inspecting()) return showPortrait()
       rig.reset('Follow')
       trails = true
       $('trails').setAttribute('aria-pressed', 'true')

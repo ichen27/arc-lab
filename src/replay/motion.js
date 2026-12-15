@@ -15,12 +15,16 @@ export const ballAt = (shot, t) => worldPoint(sample(shot.path, t))
 export const smooth = (t, a, b) => MathUtils.smoothstep(t, a, b)
 
 export function phaseAt(shot, t) {
-  if (t < -1.21) return 'Address'
-  if (t < -0.285) return 'Backswing'
+  const { takeaway, top, finish } = swingEvents(shot)
+  if (t < takeaway) return 'Address'
+  if (Math.abs(t - top) < 0.0005) return 'Top of swing'
+  if (t < top) return 'Backswing'
   if (t < -0.001) return 'Downswing'
   if (t < 0.001) return 'Impact'
   if (t >= shot.end.t) return 'Rest'
   if (Math.abs(t - shot.hang) < 0.001) return 'Landing'
+  if (Math.abs(t - finish) < 0.0005 && t < shot.hang && Math.abs(t - shot.apex.t) > 0.001)
+    return 'Finish'
   if (t < shot.hang) return Math.abs(t - shot.apex.t) < 0.001 ? 'Apex' : 'Flight'
   return sample(shot.path, t).z > 0 ? 'Bounce' : 'Roll'
 }
@@ -49,7 +53,43 @@ const keys = [
   [0.82, 0.43, 1.79, -1.25, 302, 106, 84, 0.162, 0.148],
   [1.24, 0.435, 1.755, -1.24, 295, 103, 82, 0.154, 0.142],
 ]
-function pose(t) {
+// The range golfer has a compact mid-iron alternative. These are authored
+// poses and approximate timings, independent of the static portrait.
+const ironKeys = [
+  keys[0],
+  [-1.03, 0.012, 0.81, -0.465, -1, 0, 0, 0, 0],
+  [-0.856, -0.285, 0.856, -0.511, -31, -22, -9, -0.01, 0],
+  [-0.695, -0.503, 1.038, -0.618, -79, -48, -21, -0.018, -0.002],
+  [-0.54, -0.56, 1.277, -0.77, -134, -67, -32, -0.025, -0.004],
+  [-0.4, -0.502, 1.518, -0.892, -189, -82, -39, -0.029, -0.002],
+  [-0.31, -0.445, 1.628, -0.937, -222, -89, -41, -0.023, 0],
+  [-0.244, -0.403, 1.661, -0.95, -236, -91, -35, -0.012, -0.004],
+  [-0.188, -0.438, 1.57, -0.87, -224, -78, -17, 0.012, -0.02],
+  [-0.125, -0.486, 1.316, -0.675, -169, -50, 5, 0.043, -0.04],
+  [-0.067, -0.392, 1.002, -0.51, -105, -23, 22, 0.073, -0.035],
+  [-0.033, -0.194, 0.863, -0.457, -56, -3, 31, 0.089, -0.02],
+  keys[10],
+  [0.033, 0.31, 0.856, -0.49, 54, 38, 49, 0.115, 0.007],
+  [0.08, 0.527, 1.046, -0.562, 106, 60, 59, 0.134, 0.033],
+  [0.155, 0.591, 1.406, -0.784, 162, 82, 73, 0.154, 0.076],
+  [0.257, 0.484, 1.696, -1.092, 222, 101, 84, 0.171, 0.122],
+  [0.39, 0.419, 1.81, -1.197, 269, 112, 89, 0.175, 0.149],
+  [0.57, 0.414, 1.763, -1.239, 283, 109, 88, 0.172, 0.15],
+  [0.81, 0.428, 1.715, -1.236, 264, 106, 85, 0.168, 0.147],
+  [1.08, 0.433, 1.69, -1.23, 253, 104, 84, 0.164, 0.145],
+]
+const midIron = (shot) => /^[678] Iron$/.test(shot.delivery?.club)
+const trackFor = (shot) => (midIron(shot) ? ironKeys : keys)
+export function swingEvents(shot) {
+  const track = trackFor(shot)
+  return {
+    takeaway: track[1][0],
+    top: track === ironKeys ? ironKeys[7][0] : keys[5][0],
+    finish: track.at(-1)[0],
+  }
+}
+
+function pose(keys, t) {
   const i = keys.findIndex((k) => k[0] >= t)
   if (i <= 0) return keys[i === 0 ? 0 : keys.length - 1].slice(1)
   const a = keys[i - 1],
@@ -80,6 +120,7 @@ const direction = (yaw, pitch) =>
   )
 
 export function swingFor(shot) {
+  const track = trackFor(shot)
   const d = shot.delivery
   const wood = d ? /Driver|Wood/.test(d.club) : shot.input.loft < 16
   const face = d?.face ?? shot.input.direction
@@ -96,8 +137,8 @@ export function swingFor(shot) {
   const tempo = MathUtils.clamp(clubSpeed / 35, 0.55, 1.36)
   function raw(t) {
     // Alter the tempo near contact while keeping the address and finish times fixed.
-    const u = t * (1 + (tempo - 1) * (1 - smooth(Math.abs(t), 0, 0.25)))
-    const [x, y, z, angle, chest, hips, shift, rise] = pose(u)
+    const u = t * (1 + (tempo - 1) * (1 - smooth(Math.abs(t), 0, 0.22)))
+    const [x, y, z, angle, chest, hips, shift, rise] = pose(track, u)
     const rotation = spin(angle),
       grip = v(x, y, z)
     const head = shaftOffset.clone().applyQuaternion(rotation).add(grip)

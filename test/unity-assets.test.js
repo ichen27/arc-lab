@@ -41,6 +41,15 @@ test('Unity is optional and versioned. Only the four release files are served', 
   assert.equal(raw.headers.get('content-encoding'), null)
   assert.equal(await raw.text(), 'range.data')
   assert.equal((await fetch(url + base + '/secret.txt')).status, 404)
+  assert.match(await (await fetch(url + base + '/config.js')).text(), /ARC_PORTRAIT = false/)
+  writeFileSync(join(dir, 'portrait-v1'), 'Static finish')
+  const updated = await start(dir)
+  const config = (await (await fetch(updated)).text()).match(
+    /(\/unity\/[0-9a-f]{24})\/config\.js/,
+  )[1]
+  assert.notEqual(config, base)
+  assert.match(await (await fetch(updated + config + '/config.js')).text(), /ARC_PORTRAIT = true/)
+  assert.equal((await fetch(updated + config + '/portrait-v1')).status, 404)
   writeFileSync(join(dir, 'range.data'), 'changed binary')
   const next = await start(dir)
   assert.equal((await fetch(next + base + '/range.wasm')).status, 404)

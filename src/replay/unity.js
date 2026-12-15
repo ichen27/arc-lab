@@ -25,6 +25,12 @@ function trailFor(shot) {
   }
 }
 
+// This inspection frame carries no shot, timestamp or animation pose.
+export function portraitFrame(rig, fov) {
+  const xyz = (v) => [v.x, v.z, v.y]
+  return { portrait: true, eye: xyz(rig.eye), aim: xyz(rig.aim), fov }
+}
+
 // Only send geometry. The browser retains the test, notes, inputs and clock.
 export function framesFor(shot, pin, reference, swing) {
   const current = trailFor(shot)

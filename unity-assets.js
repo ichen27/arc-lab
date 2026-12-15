@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { createHash } from 'node:crypto'
 import { gzipSync } from 'node:zlib'
@@ -20,12 +20,19 @@ export function mountUnity(assets, directory) {
     hash.update(name).update(String(body.length)).update(body)
     return { name, type, body }
   })
+  const portrait = existsSync(join(directory, 'portrait-v1'))
+  if (portrait) hash.update('portrait-v1')
   const base = '/unity/' + hash.digest('hex').slice(0, 24)
   for (const { name, type, body } of files)
     assets.set(base + '/' + name, { type, body, gzip: gzipSync(body, { level: 5 }) })
   assets.set(base + '/config.js', {
     type: 'text/javascript',
-    body: 'globalThis.ARC_UNITY = ' + JSON.stringify(base) + ';',
+    body:
+      'globalThis.ARC_UNITY = ' +
+      JSON.stringify(base) +
+      ';globalThis.ARC_PORTRAIT = ' +
+      portrait +
+      ';',
   })
   const index = assets.get('/index.html')
   index.body = index.body

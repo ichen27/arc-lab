@@ -144,6 +144,7 @@
                 <option value="Follow">Follow shot</option>
                 <option value="Tee">Tee view</option>
                 <option value="Golfer">Face on</option>
+                <option value="Line">Down the line</option>
                 <option value="Ball">Orbit ball</option>
                 <option value="Free">Free roam</option>
               </select>
@@ -151,11 +152,14 @@
                 <i data-icon="target"></i>Track ball
               </button>
               <button id="trails" aria-pressed="true"><i data-icon="route"></i>Trail</button>
+              <button id="showPortrait" hidden><i data-icon="box"></i>Woods ’19</button>
               <span id="lensHint"></span>
             </div>
             <div id="events">
               <button data-event="start">Setup</button>
+              <button data-event="top">Top</button>
               <button data-event="impact">Impact</button>
+              <button data-event="finish">Finish</button>
               <button data-event="apex">Apex</button>
               <button data-event="landing">Landing</button>
               <button data-event="rest">Rest</button>
@@ -165,6 +169,14 @@
               <button id="next" aria-label="Step forward 10 milliseconds" title="Forward 10 ms">
                 <i data-icon="next"></i>
               </button>
+            </div>
+            <div id="portraitControls" hidden>
+              <div class="portraitCameras" role="group" aria-label="Sculpture camera">
+                <button data-portrait="Portrait">Full view</button>
+                <button data-portrait="Face">Close-up</button>
+                <button data-portrait="Rear">Behind</button>
+              </div>
+              <button id="leavePortrait">Back to replay</button>
             </div>
           </div>
           <div id="studioError" role="alert" hidden></div>
@@ -357,6 +369,53 @@
         <div class="run">
           <button id="seeImpact" class="outline">View impact</button>
           <button id="launchShot"><i data-icon="play"></i>Play shot</button>
+        </div>
+      </aside>
+      <aside class="card" id="portraitNotes" aria-labelledby="portraitTitle" hidden>
+        <div>
+          <p class="year">2019 Masters · Final round</p>
+          <h2 id="portraitTitle">Tiger Woods</h2>
+          <p>
+            A stylized 3D portrait of the held finish on the 12th tee. Drag to orbit, then pinch or
+            scroll to zoom.
+          </p>
+          <a
+            class="modelFile"
+            href="https://github.com/ichen27/arc-lab/raw/refs/heads/main/examples/woods-2019.glb"
+            rel="noreferrer"
+            ><i data-icon="download"></i>Download model <span>GLB</span></a
+          >
+        </div>
+        <div>
+          <h3>Film &amp; photos</h3>
+          <a
+            href="https://www.youtube.com/watch?v=UzRmUq2KfkU&amp;t=39s"
+            target="_blank"
+            rel="noreferrer"
+            >12th tee · The Masters <span>↗</span></a
+          >
+          <a
+            href="https://www.youtube.com/watch?v=E67SbFJ802E&amp;t=8s"
+            target="_blank"
+            rel="noreferrer"
+            >16th tee · Golf Talk Canada <span>↗</span></a
+          >
+          <a
+            href="https://www.golfchannel.com/golf/news/swing-sequence-tigers-first-coach-analyzes-woods-iron-swing"
+            target="_blank"
+            rel="noreferrer"
+            >Iron sequence · Golf Channel <span>↗</span></a
+          >
+        </div>
+        <div>
+          <h3>8-iron swing study</h3>
+          <p>
+            Watch the range golfer at quarter speed. The timing and joint positions are
+            illustrative.
+          </p>
+          <a id="ironStudy" href="#iron-study" target="_blank" rel="noopener"
+            ><i data-icon="play"></i>Open swing study</a
+          >
         </div>
       </aside>
     </main>
