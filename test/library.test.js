@@ -1,0 +1,197 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { once } from 'node:events'
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { request } from 'node:http'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { demoTests } from '../packages/physics/contract.js'
+import { createApp } from '../server.js'
+import { landingMiss, summary, targetPoint } from '../src/summary.js'
+import { yard } from '../src/physics.js'
+
+const host = 'lab.example.test'
+const origin = 'https://' + host
+const api = '/api/tests'
+const asJSON = (value) => JSON.parse(JSON.stringify(value))
+const [iron, toe] = asJSON(demoTests())
+
+function library(t) {
+  const dataDir = mkdtempSync(join(tmpdir(), 'arc-lab-'))
+  t.after(() => rmSync(dataDir, { recursive: true, force: true }))
+  return { dataDir, origin }
+}
+
+async function start(t, options) {
+  const app = createApp(options).listen(0, '127.0.0.1')
+  await once(app, 'listening')
+  const stop = async () => {
+    if (app.listening) await once(app.close(), 'close')
+  }
+  t.after(stop)
+  // Connect to loopback and model the verified headers supplied by the private proxy.
+  async function send(path = api, method = 'GET', body, overrides) {
+    const headers = {
+      host,
+      'x-forwarded-host': host,
+      'x-forwarded-proto': 'https',
+      'cf-access-authenticated-user-email': 'owner@example.test',
+      'x-arc-lab': '1',
+      'sec-fetch-site': 'same-origin',
+      ...(method !== 'GET' && { origin, 'content-type': 'application/json' }),
+      ...overrides,
+    }
+    for (const key in headers) if (headers[key] === null) delete headers[key]
+    const req = request({
+      hostname: '127.0.0.1',
+      port: app.address().port,
+      path,
+      method,
+      headers,
+      agent: false,
+      signal: AbortSignal.timeout(5000),
+    })
+    req.end(typeof body === 'string' ? body : JSON.stringify(body))
+    const [res] = await once(req, 'response')
+    let text = ''
+    for await (const chunk of res.setEncoding('utf8')) text += chunk
+    const data = res.headers['content-type']?.startsWith('application/json')
+      ? JSON.parse(text)
+      : text
+    return { status: res.statusCode, headers: res.headers, data }
+  }
+  return { send, stop }
+}
+
+test('Summaries use radial carry and signed offline at first contact, before roll', () => {
+  const reference = { carry: 150, offline: -90, spin: 6200, axis: 5 }
+  assert.deepEqual(targetPoint(reference), { x: 120 * yard, y: -90 * yard, z: 0 })
+  assert.ok(Math.abs(landingMiss({ x: 123 * yard, y: -86 * yard }, reference) - 5) < 1e-10)
+  const result = summary({ ...toe, reference }, 'test', 7)
+  assert.equal(result.id, 'test')
+  assert.equal(result.created, 7)
+  for (const key of ['current', 'pinned']) {
+    const { path, first, input, delivery } = toe[key]
+    const [, x, y] = path[first]
+    const flight = result[key]
+    assert.equal(flight.carry, Math.hypot(x, y) / yard)
+    assert.equal(flight.offline, y / yard)
+    assert.ok(Math.abs(flight.miss - Math.hypot(x / yard - 120, y / yard + 90)) < 1e-10)
+    assert.equal(flight.spin, input.spin)
+    assert.equal(flight.axis, input.axis)
+    assert.equal(flight.club, delivery.club)
+    assert.ok(flight.shape.length > 2 && flight.shape.length <= 35)
+    assert.deepEqual(flight.shape[0], [0, 0])
+    assert.deepEqual(flight.shape.at(-1), [x, 0])
+    assert.ok(flight.shape.some(([, height]) => height > 0))
+  }
+  const single = summary({ current: iron.current }, 'single')
+  assert.ok(!('miss' in single.current))
+  assert.ok(!('pinned' in single))
+})
+
+test('Unconfigured builds expose no private library even with proxy headers', async (t) => {
+  const { send } = await start(t)
+  assert.doesNotMatch((await send('/')).data, /data-library="private"/)
+  assert.equal((await send()).status, 404)
+  assert.equal((await send(api + '/archive-1')).status, 404)
+  assert.equal((await send(api, 'POST', iron)).status, 405)
+  const { dataDir } = library(t)
+  for (const invalid of ['http://' + host, origin + '/path'])
+    assert.throws(() => createApp({ dataDir, origin: invalid }))
+  assert.throws(() => createApp({ origin }))
+})
+
+test('Private requests require verified proxy headers and same-origin browser access', async (t) => {
+  const { send } = await start(t, library(t))
+  assert.match((await send('/')).data, /data-library="private"/)
+  const list = await send()
+  assert.equal(list.status, 200)
+  assert.deepEqual(list.data, { saved: [], archive: [] })
+  assert.equal(list.headers['cache-control'], 'private, no-store')
+  assert.equal(list.headers['cross-origin-resource-policy'], 'same-origin')
+  assert.equal(list.headers['x-content-type-options'], 'nosniff')
+  for (const headers of [
+    { host: 'other.example.test' },
+    { 'x-forwarded-host': null },
+    { 'x-forwarded-host': 'other.example.test' },
+    { 'x-forwarded-proto': 'http' },
+    { 'cf-access-authenticated-user-email': null },
+    { 'x-arc-lab': null },
+    { 'sec-fetch-site': 'cross-site' },
+    { origin: 'https://other.example.test' },
+  ]) {
+    assert.equal((await send(api, 'GET', undefined, headers)).status, 403, JSON.stringify(headers))
+  }
+  for (const value of [null, 'https://other.example.test']) {
+    assert.equal((await send(api, 'POST', iron, { origin: value })).status, 403)
+    assert.equal(
+      (await send(api + '/archive-1', 'DELETE', undefined, { origin: value })).status,
+      403,
+    )
+  }
+  assert.deepEqual((await send()).data.saved, [])
+})
+
+test('Archive entries open read-only and the private files have no static URL', async (t) => {
+  const options = library(t)
+  const file = join(options.dataDir, 'archive.json')
+  const archive = JSON.stringify([iron])
+  writeFileSync(file, archive)
+  const { send } = await start(t, options)
+  const { data } = await send()
+  assert.deepEqual(data.archive, asJSON([summary(iron, 'archive-1')]))
+  const item = api + '/' + data.archive[0].id
+  assert.deepEqual((await send(item)).data, iron)
+  assert.equal((await send(item, 'DELETE')).status, 404)
+  assert.equal((await send(item, 'POST', toe)).status, 405)
+  assert.equal((await send(item, 'PUT', toe)).status, 405)
+  assert.deepEqual((await send(item)).data, iron)
+  assert.equal(readFileSync(file, 'utf8'), archive)
+  for (const path of ['/archive.json', '/tests/', api + '/../../archive.json', api + '/archive-2'])
+    assert.equal((await send(path)).status, 404)
+})
+
+test('Invalid uploads fail without creating records or temporary files', async (t) => {
+  const options = library(t)
+  const { send } = await start(t, options)
+  assert.equal((await send(api, 'POST', iron, { 'content-type': 'text/plain' })).status, 415)
+  assert.equal((await send(api, 'POST', 'broken JSON')).status, 400)
+  assert.equal((await send(api, 'POST', { ...iron, name: '' })).status, 400)
+  const bad = { ...iron, current: { ...iron.current, first: -1 } }
+  assert.equal((await send(api, 'POST', bad)).status, 400)
+  const large = ' '.repeat(3 * 1024 * 1024 + 1)
+  // Reject a declared oversize before upload and enforce the same cap on streamed data.
+  assert.equal((await send(api, 'POST', '', { 'content-length': large.length })).status, 413)
+  assert.equal((await send(api, 'POST', large, { 'transfer-encoding': 'chunked' })).status, 413)
+  assert.deepEqual((await send()).data.saved, [])
+  assert.deepEqual(readdirSync(join(options.dataDir, 'tests')), [])
+})
+
+test('Saving, reopening and deleting a sanitized comparison survive server restarts', async (t) => {
+  const options = library(t)
+  const first = await start(t, options)
+  const { status, data } = await first.send(api, 'POST', { ...toe, id: 'archive-1', extra: 'omit' })
+  assert.equal(status, 201)
+  assert.match(data.id, /^[a-f0-9-]{36}$/)
+  assert.ok(Number.isInteger(data.created))
+  assert.deepEqual(data, summary(toe, data.id, data.created))
+  assert.ok(!('path' in data.current))
+  const item = api + '/' + data.id
+  const file = join(options.dataDir, 'tests', data.id + '.json')
+  assert.deepEqual(JSON.parse(readFileSync(file, 'utf8')), { created: data.created, test: toe })
+  assert.equal((await first.send('/tests/' + data.id + '.json')).status, 404)
+  assert.deepEqual((await first.send(item)).data, toe)
+  await first.stop()
+  const second = await start(t, options)
+  assert.deepEqual((await second.send()).data, { saved: [data], archive: [] })
+  assert.deepEqual((await second.send(item)).data, toe)
+  assert.equal((await second.send(item, 'DELETE', undefined, { origin: null })).status, 403)
+  assert.deepEqual((await second.send(item, 'DELETE')).data, { deleted: true })
+  assert.equal((await second.send(item)).status, 404)
+  assert.equal((await second.send(item, 'DELETE')).status, 404)
+  await second.stop()
+  const third = await start(t, options)
+  assert.deepEqual((await third.send()).data.saved, [])
+  assert.equal((await third.send(item)).status, 404)
+})

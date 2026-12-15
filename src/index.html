@@ -18,6 +18,12 @@
           <button id="clubMode" aria-pressed="false"><i data-icon="target"></i> Club impact</button>
         </div>
         <div class="actions">
+          <button id="tests" class="outline" aria-label="Test library" title="Test library">
+            <i data-icon="library"></i>Tests
+          </button>
+          <button id="saveTest" class="saveTest" aria-label="Save test" title="Save test">
+            <i data-icon="save"></i>Save test
+          </button>
           <button id="guide" class="ghost" aria-label="Physics guide">
             <i data-icon="book"></i><span>Physics guide</span></button
           ><button id="export" class="outline" aria-label="Export CSV">
@@ -26,6 +32,28 @@
         </div>
       </div>
     </header>
+    <section id="loadedTest" aria-label="Open test" hidden>
+      <div class="titleBlock">
+        <div class="testTitle"><strong id="loadedName"></strong><span id="testStatus"></span></div>
+        <p id="testDescription"></p>
+        <p id="testTarget" hidden></p>
+      </div>
+      <div class="testTools">
+        <button id="restoreTest" class="outline"><i data-icon="restart"></i>Restore</button>
+        <button
+          id="jsonTest"
+          class="outline"
+          title="Download test JSON"
+          aria-label="Download test JSON"
+        >
+          <i data-icon="download"></i>JSON
+        </button>
+        <button id="nextTest" class="outline">Next test</button>
+        <button id="leaveTest" class="icon" title="Close test" aria-label="Close test">
+          <i data-icon="close"></i>
+        </button>
+      </div>
+    </section>
     <main>
       <section class="workspace" aria-label="Shot simulation">
         <div class="display card" id="display">
@@ -170,6 +198,10 @@
           </div>
           <div id="metrics" aria-live="polite"></div>
           <div id="comparison" hidden></div>
+          <details id="contactReport" hidden>
+            <summary id="contactSummary"></summary>
+            <div id="contacts"></div>
+          </details>
         </section>
       </section>
       <aside class="setup card" aria-labelledby="setupTitle">
@@ -298,8 +330,19 @@
               >
             </div>
           </div>
-          <div id="conditions" hidden></div>
-          <div id="physics" hidden></div>
+          <div id="conditions" hidden>
+            <div class="environment">
+              <button id="weather" class="outline">
+                <i data-icon="wind"></i><span>Atmosphere · Standard</span>
+              </button>
+            </div>
+          </div>
+          <div id="physics" hidden>
+            <label class="groundMode"
+              ><input type="checkbox" id="turf" /> Experimental turf
+              <small>Repeated bounce and skid</small></label
+            >
+          </div>
         </div>
         <div id="warning" role="alert" hidden></div>
         <div class="run">
@@ -308,6 +351,140 @@
         </div>
       </aside>
     </main>
+    <dialog id="confirmDelete" aria-label="Delete saved test">
+      <form method="dialog" class="testFields">
+        <p id="deleteName"></p>
+        <div class="testTools">
+          <button class="outline" value="cancel" autofocus>Cancel</button
+          ><button id="removeNow" class="outline" value="delete">Delete test</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="airEditor" aria-labelledby="airTitle">
+      <form id="airForm">
+        <div class="heading">
+          <h2 id="airTitle">Atmosphere</h2>
+          <button class="icon" type="button" id="closeAir" aria-label="Cancel weather">
+            <i data-icon="close"></i>
+          </button>
+        </div>
+        <div class="testFields">
+          <div class="airPairs">
+            <label
+              >Air density from<select id="airSource">
+                <option value="altitudeM">Altitude (m)</option>
+                <option value="pressureHpa">Station pressure (hPa)</option>
+              </select></label
+            >
+            <label
+              ><span id="airBasis">Altitude (m)</span
+              ><input id="airValue" type="number" step="any" required
+            /></label>
+            <label
+              >Temperature (°C)<input
+                id="temperatureC"
+                type="number"
+                step="any"
+                min="0"
+                max="50"
+                required
+            /></label>
+            <label
+              >Humidity (%)<input
+                id="humidityPct"
+                type="number"
+                step="any"
+                min="0"
+                max="100"
+                required
+            /></label>
+            <label
+              >Wind shear exponent<input
+                id="shearExponent"
+                type="number"
+                min="0"
+                max="0.5"
+                step="any"
+                required
+            /></label>
+            <output id="airDensity"></output>
+          </div>
+          <p class="tip">
+            Wind speed is specified 10 m above ground. Use zero shear for uniform wind, or try 0.14
+            for a wind that strengthens with height. The standard model uses 1.184 kg/m³.
+          </p>
+          <div class="testTools">
+            <button type="button" class="outline" id="standardAir">Use standard</button
+            ><button class="saveTest" type="submit">Apply weather</button>
+          </div>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="library" aria-labelledby="libraryTitle">
+      <div class="heading">
+        <h2 id="libraryTitle" tabindex="-1"><i data-icon="library"></i>Test library</h2>
+        <button class="ghost" id="importTest"><i data-icon="import"></i>Import JSON</button>
+        <input type="file" accept=".json,application/json" id="testFile" hidden />
+        <button class="icon" id="closeLibrary" aria-label="Close library">
+          <i data-icon="close"></i>
+        </button>
+      </div>
+      <div id="testFilters">
+        <div class="switch" id="collections" role="group" aria-label="Test collection">
+          <button data-set="saved">Saved</button>
+          <button data-set="archive">Dimple</button>
+          <button data-set="examples">Examples</button>
+          <button data-set="coverage">Strikes</button>
+        </div>
+        <input type="search" id="testSearch" placeholder="Search tests" aria-label="Search tests" />
+      </div>
+      <div id="archiveStats" hidden></div>
+      <p id="libraryError" role="alert" hidden></p>
+      <div id="testRows"></div>
+      <div class="libraryFoot">
+        <span id="storageNote"></span
+        ><button id="saveFromLibrary" class="saveTest"><i data-icon="save"></i>Save test</button>
+      </div>
+    </dialog>
+    <dialog id="testEditor" aria-labelledby="editorTitle">
+      <form id="testForm">
+        <div class="heading">
+          <h2 id="editorTitle">Save test</h2>
+          <button class="icon" type="button" id="dismissSave" aria-label="Cancel saving">
+            <i data-icon="close"></i>
+          </button>
+        </div>
+        <div class="testFields">
+          <label
+            >Test name<input
+              id="testName"
+              type="text"
+              maxlength="80"
+              required
+              autocomplete="off"
+              placeholder="Name your experiment"
+          /></label>
+          <label
+            >Notes<textarea
+              id="testNotes"
+              rows="4"
+              maxlength="500"
+              placeholder="What are you changing or checking?"
+            ></textarea>
+          </label>
+          <p id="saveDetails"></p>
+          <p id="saveError" role="alert" hidden></p>
+          <div class="testTools">
+            <button id="saveJson" class="outline" type="button">
+              <i data-icon="download"></i>Download JSON
+            </button>
+            <button id="commitSave" class="saveTest" type="submit">
+              <i data-icon="save"></i>Save test
+            </button>
+          </div>
+        </div>
+      </form>
+    </dialog>
     <dialog id="notes">
       <div class="heading">
         <h2>Physics guide</h2>
@@ -384,12 +561,24 @@
           orthographic. Side stretches height for readability. The flag, ball marker and tracer are
           enlarged. The terrain beyond the grid is decorative.
         </p>
+        <h3>Save and compare</h3>
+        <p>
+          Pin a baseline, adjust one variable and choose Save test. Open Tests to restore both paths
+          and the original inputs. Changes stay separate until you save a copy. Import JSON opens a
+          local preview. Save it to keep it in the library.
+        </p>
+        <p>
+          In Dimple replay comparisons, amber marks TrackMan’s virtual landing point. Blue shows the
+          pinned flight and green shows the current flight. The trajectories are simulations. Edits
+          use Arc Lab’s public coefficients. Restore returns to the exact saved samples.
+        </p>
         <h3>Model limits</h3>
         <p>
-          This simulation uses a 45.93 g regulation ball, level ground, uniform wind, illustrative
-          club presets and public aerodynamic coefficients. Lift and drag scale the calculated
-          forces. Spin decays exponentially. Turf settings approximate one hop and roll. These are
-          examples, not predictions calibrated to a particular player or course.
+          The standard simulation uses a 45.93 g regulation ball, level ground, uniform wind,
+          illustrative club presets and public aerodynamic coefficients. Lift and drag scale the
+          calculated forces. Spin decays exponentially. Turf settings approximate one hop and roll.
+          Use Conditions to adjust air density and wind shear. The experimental turf model in
+          Physics adds repeated bounces and contact friction. Both studies require field validation.
         </p>
         <p>
           CSV exports include available delivery inputs, launch settings and position samples in

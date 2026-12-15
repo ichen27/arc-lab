@@ -1,6 +1,9 @@
 import {
   createElement,
   BookOpen,
+  Library,
+  BookmarkPlus,
+  Upload,
   Download,
   Play,
   Pause,
@@ -30,9 +33,15 @@ import { profiles, stock, deliveryLimits, example, impactShot } from './impact.j
 import { enableStrike, showStrike, drawImpact, strikeLabel } from './diagrams.js'
 import { createStudio } from './replay/studio.js'
 import { address } from './replay/motion.js'
+import { setupConditions, conditionDiff } from './conditions.js'
+import { setupLibrary } from './library.js'
+import { unpackShot } from '../packages/physics/contract.js'
 import { csv } from './export.js'
 const $ = (id) => document.getElementById(id)
 const icons = {
+  library: Library,
+  save: BookmarkPlus,
+  import: Upload,
   route: Route,
   prev: StepBack,
   next: StepForward,
@@ -203,7 +212,8 @@ for (const [panel, keys] of Object.entries(controls))
       update()
     }
     edits[key] = () => {
-      number.value = source[key]
+      number.value = Number(source[key].toFixed(panel === 'launch' ? 2 : 5))
+      number.title = String(source[key])
       slider.value = source[key]
       paint(slider)
       slider.setAttribute('aria-valuetext', number.value + ' ' + unit)
@@ -221,7 +231,7 @@ tip(
 )
 tip(
   'physics',
-  'Both engines use the same forces. Pin a shot and switch engines to compare their calculations. Set lift and drag to zero to isolate gravity in flight.',
+  'Both engines use the same forces. Experimental turf adds signed slip, spin and repeated bounces on level ground. Parameters are illustrative.',
 )
 const metrics = {
   carry: ['Carry', 'yd'],
@@ -231,6 +241,35 @@ const metrics = {
   offline: ['Offline', 'yd'],
 }
 function results() {
+  $('contactReport').hidden = !shot.ground
+  if (shot.ground) {
+    const { contacts } = shot.ground
+    $('contactSummary').textContent =
+      'Experimental turf · ' +
+      contacts.length +
+      ' contacts · ' +
+      contacts[0].velocity[2].toFixed(2) +
+      ' m/s first rebound'
+    $('contacts').replaceChildren(
+      ...contacts.map((event, i) => {
+        const row = document.createElement('div')
+        const spin = (Math.hypot(...event.omega) * 30) / Math.PI
+        row.textContent =
+          i +
+          1 +
+          ' · ' +
+          event.t.toFixed(3) +
+          ' s  /  ' +
+          event.velocity[2].toFixed(2) +
+          ' m/s up  /  ' +
+          Math.round(spin) +
+          ' rpm  /  ' +
+          event.absorbedJ.toFixed(3) +
+          ' J lost'
+        return row
+      }),
+    )
+  }
   $('metrics').replaceChildren()
   for (const [k, [label, unit]] of Object.entries(metrics)) {
     const item = document.createElement('div')
@@ -255,7 +294,9 @@ function results() {
   $('reference').hidden = $('comparison').hidden = !pin
   if (pin) {
     const changes = []
-    const diff = shot.carry - pin.carry
+    const groundOnly =
+      Math.abs(shot.carry - pin.carry) < 0.01 && Math.abs(shot.total - pin.total) > 0.05
+    const diff = groundOnly ? shot.total - pin.total : shot.carry - pin.carry
     const compare = (before, after, keys) => {
       for (const key of keys) {
         if (before[key] === after[key]) continue
@@ -276,8 +317,12 @@ function results() {
       )
     } else compare(pin.input, shot.input, controls.launch)
     compare(pin.input, shot.input, [...controls.conditions, ...controls.physics])
+    changes.push(...conditionDiff(pin, shot))
     $('comparison').textContent = changes.length
-      ? (diff > 0 ? '+' : '') + diff.toFixed(1) + ' yd carry · ' + changes.join(' · ')
+      ? (diff > 0 ? '+' : '') +
+        diff.toFixed(1) +
+        (groundOnly ? ' yd total · ' : ' yd carry · ') +
+        changes.join(' · ')
       : 'Shot pinned. Change a setting to compare both shots.'
   }
   $('pin').replaceChildren(icon(pin ? 'unpin' : 'pin'), pin ? 'Unpin' : 'Pin shot')
@@ -320,7 +365,7 @@ function seek(n, full = false) {
   }
   if (!inspect) scene.draw(full ? null : time)
 }
-function update() {
+function update(frozen = null, changed = true) {
   pause()
   for (const sync of Object.values(edits)) sync()
   const values = [settings.speed, settings.loft, settings.spin]
@@ -331,11 +376,18 @@ function update() {
     'custom'
   if (clubMode) showStrike(delivery, pin)
   try {
-    shot = clubMode ? impactShot(settings, delivery) : simulate(settings)
+    shot =
+      frozen ??
+      (clubMode ? impactShot(settings, delivery, environment.run) : environment.run(settings))
+    // An edit starts a public what-if comparison. Keep both archived paths
+    // immutable and move the Dimple pin to the same public coefficients.
+    if (!frozen && pin?.profile === 'Dimple calibrated') pin = simulate(pin.input)
   } catch (error) {
     $('warning').hidden = false
     $('warning').textContent = error.message
     shot = null
+    $('contactReport').hidden = true
+    library.refresh(changed)
     if (clubMode) {
       setView('Impact')
       drawImpact(delivery, null, pin)
@@ -361,10 +413,11 @@ function update() {
   $('windinfo').lastElementChild.textContent =
     'Wind ' + settings.wind + ' mph' + (settings.wind ? ' · ' + settings.bearing + '°' : '')
   results()
+  library.refresh(changed)
   $('time').max = shot.end.t
   $('duration').textContent = clock(shot.end.t)
   if (inStudio()) studio.set(shot, pin)
-  else if (!inspect) scene.show(shot, pin)
+  else if (!inspect) scene.show(shot, pin, library.reference())
   seek(startTime(), true)
 }
 function animate(now) {
@@ -412,9 +465,10 @@ $('prev').onclick = () => scrub(time - 0.01)
 $('next').onclick = () => scrub(time + 0.01)
 $('pin').onclick = () => {
   pin = pin ? null : shot
-  update()
+  update(shot)
 }
 $('reset').onclick = () => {
+  environment.reset()
   Object.assign(settings, initial)
   Object.assign(delivery, example)
   $('profile').selectedIndex = 0
@@ -467,7 +521,7 @@ function setView(next) {
       seek(preview ? address : time, preview)
     }
   } else {
-    if ((wasInspecting || wasStudio) && shot) scene.show(shot, pin)
+    if ((wasInspecting || wasStudio) && shot) scene.show(shot, pin, library.reference())
     scene.view(view)
     if (shot) seek(time, preview)
     $('orbitHint').hidden = view !== '3D' || !preview
@@ -476,7 +530,7 @@ function setView(next) {
 }
 for (const el of $('views').children) el.onclick = () => setView(el.dataset.view)
 
-function selectMode(impact, replay = false) {
+function selectMode(impact, replay = false, frozen = null) {
   clubMode = impact
   document.body.classList.toggle('impact', impact)
   $('manualMode').setAttribute('aria-pressed', !impact)
@@ -490,8 +544,8 @@ function selectMode(impact, replay = false) {
   ballTab.hidden = impact
   const first = impact ? clubTab : ballTab
   first.click()
-  setView(replay ? 'Studio' : impact ? 'Impact' : view === 'Studio' ? '3D' : view)
-  update()
+  setView(replay ? 'Studio' : frozen ? '3D' : impact ? 'Impact' : view === 'Studio' ? '3D' : view)
+  update(frozen, !frozen)
 }
 $('manualMode').onclick = () => {
   if (clubMode) location.hash = inStudio() ? 'studio-launch' : 'launch'
@@ -506,6 +560,11 @@ $('seeImpact').onclick = () => {
 }
 function route() {
   const hash = location.hash
+  if (['#tests', '#dimple', '#examples', '#strikes'].includes(hash)) {
+    if (!shot) selectMode(false)
+    library.browse({ '#dimple': 'archive', '#examples': 'examples', '#strikes': 'coverage' }[hash])
+    return
+  }
   selectMode(
     hash === '#impact' || hash === '#studio',
     hash === '#studio' || hash === '#studio-launch',
@@ -525,7 +584,8 @@ $('expand').onclick = () => {
   $('expand').replaceChildren(icon(expanded ? 'shrink' : 'expand'))
   $('expand').title = expanded ? 'Exit expanded view' : 'Expand view'
   $('expand').setAttribute('aria-label', $('expand').title)
-  for (const el of document.querySelectorAll('header,aside,.results')) el.inert = expanded
+  for (const el of document.querySelectorAll('header,aside,.results,#loadedTest'))
+    el.inert = expanded
 }
 $('guide').onclick = () => {
   pause()
@@ -540,7 +600,7 @@ document.onkeydown = (e) => {
   if (
     e.code === 'Space' &&
     !e.repeat &&
-    !$('notes').open &&
+    !document.querySelector('dialog[open]') &&
     !$('display').inert &&
     ['BODY', 'CANVAS'].includes(e.target.tagName)
   ) {
@@ -555,4 +615,33 @@ $('export').onclick = () => {
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 1000)
 }
+const environment = setupConditions(pause, update)
+const library = setupLibrary({
+  pause,
+  shots: () => ({ shot, pin }),
+  restore(test) {
+    const frozen = unpackShot(test.current)
+    pin = test.pinned ? unpackShot(test.pinned) : null
+    environment.reset(frozen)
+    Object.assign(settings, frozen.input)
+    Object.assign(delivery, test.current.delivery || example)
+    $('profile').value = Object.keys(example).every((k) => delivery[k] === example[k])
+      ? 'example'
+      : delivery.club
+    const mode = !!frozen.delivery
+    history.replaceState(null, '', mode ? '#impact' : '#launch')
+    scene.reset()
+    studio?.reset()
+    selectMode(mode, false, frozen)
+  },
+  exit() {
+    pin = null
+    environment.reset()
+    Object.assign(settings, initial)
+    Object.assign(delivery, example)
+    $('profile').selectedIndex = 0
+    history.replaceState(null, '', '#launch')
+    selectMode(false)
+  },
+})
 route()

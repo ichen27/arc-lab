@@ -1,3 +1,4 @@
+import { targetPoint } from './summary.js'
 import { yard, foot, sample } from './physics.js'
 
 const lime = '#bcfa78',
@@ -92,7 +93,7 @@ function horizon(c, w, h, base, rotation) {
 
 // A perspective camera in the target frame. Fit the union of both paths.
 // Ground geometry and markers use the same transform as the airborne ball.
-function camera(shots, w, h, view, yaw, pitch, zoom) {
+function camera(shots, w, h, view, yaw, pitch, zoom, goal) {
   const span = Math.max(15, ...shots.map((s) => s.total * yard)),
     side = view === 'Side',
     top = view === 'Top'
@@ -130,6 +131,7 @@ function camera(shots, w, h, view, yaw, pitch, zoom) {
     include(end.x, end.y, 0)
     include(apex.x, apex.y, apex.z)
   }
+  if (goal) include(goal.x, goal.y, 0)
   const sx = (w * 0.77) / Math.max(right - left, span * 0.2),
     sy = (h * (top ? 0.57 : 0.55)) / Math.max(high - low, span * 0.055)
   const scale = Math.min(sx, sy) * zoom,
@@ -391,6 +393,7 @@ export function createScene(canvas, onCamera) {
     cam,
     current,
     pinned,
+    goal,
     time = null,
     start
   function reset() {
@@ -401,7 +404,7 @@ export function createScene(canvas, onCamera) {
   }
   function refresh() {
     if (!current || w < 1 || h < 1) return
-    cam = camera([current, pinned].filter(Boolean), w, h, view, yaw, pitch, zoom)
+    cam = camera([current, pinned].filter(Boolean), w, h, view, yaw, pitch, zoom, goal)
     if (view === '3D') terrain(bc, w, h, cam, yaw, pitch)
     axes(bc, w, h, view, cam)
     bc.fillStyle = gradient(bc, h * 0.77, h, ['#0b131500', '#0b131595'])
@@ -421,6 +424,19 @@ export function createScene(canvas, onCamera) {
       line(ctx, ghost, '#d2f8b846', 1.2, [4, 6])
     }
     trail(ctx, cam, current, preview ? Infinity : t, lime, false)
+    if (goal) {
+      const [x, y] = projectPoint(cam, goal)
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.rotate(Math.PI / 4)
+      ctx.strokeStyle = '#131717'
+      ctx.lineWidth = 4
+      ctx.strokeRect(-5, -5, 10, 10)
+      ctx.strokeStyle = '#ffd38b'
+      ctx.lineWidth = 2
+      ctx.strokeRect(-5, -5, 10, 10)
+      ctx.restore()
+    }
     if (view !== 'Top' && (preview || t >= current.apex.t)) apexLabel(ctx, w, h, cam, current)
     const q = preview ? current.path[0] : sample(current.path, t)
     if (!preview && view !== 'Top' && q.z > 0.04) {
@@ -489,7 +505,8 @@ export function createScene(canvas, onCamera) {
   return {
     reset,
     draw,
-    show(s, ref) {
+    show(s, ref, reference) {
+      goal = reference ? targetPoint(reference) : null
       current = s
       pinned = ref
       time = null

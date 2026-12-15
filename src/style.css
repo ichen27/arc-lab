@@ -1759,3 +1759,549 @@ a {
 .expanded #cinema {
   flex-shrink: 0;
 }
+/* Saved tests */
+.saveTest {
+  background: var(--lime);
+  color: #142215;
+  padding: 11px 15px;
+  font-weight: 650;
+}
+.saveTest:hover:not(:disabled) {
+  color: #142215;
+  background: #d2ffa0;
+}
+#tests svg,
+#libraryTitle svg {
+  color: var(--lime);
+}
+#tests {
+  margin-left: 0;
+}
+.actions {
+  gap: 9px;
+}
+#loadedTest {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  max-width: 1600px;
+  width: 94%;
+  margin: 16px auto 0;
+  background: linear-gradient(106deg, #203029, #191e1f 65%);
+  border: 1px solid #94bc7726;
+  border-radius: 14px;
+  padding: 15px 20px;
+}
+#loadedTest:not([hidden]) + main {
+  min-height: unset;
+  padding-top: var(--g);
+}
+.titleBlock {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.testTitle,
+.testTools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.testTitle {
+  gap: 6px 14px;
+}
+.testTitle strong {
+  font-weight: 620;
+  font-size: 16px;
+}
+#testStatus {
+  font-size: 12px;
+  color: var(--lime);
+}
+.testTools {
+  flex: none;
+}
+.testTools .outline {
+  padding: 9px 11px;
+}
+#loadedTest p {
+  margin-top: 5px;
+  color: #bccac5;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+#loadedTest #testTarget {
+  color: #ffd38b;
+  font-weight: 550;
+}
+#library {
+  width: min(94vw, 812px);
+}
+#library[open] {
+  display: flex;
+  flex-direction: column;
+}
+#library .heading,
+#testEditor .heading {
+  padding: 18px 22px;
+  gap: 10px;
+}
+#library .heading {
+  position: static;
+}
+#libraryTitle {
+  margin-right: auto;
+}
+#testFilters,
+.libraryFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 22px;
+}
+#testSearch,
+.testFields input,
+.testFields textarea {
+  border-radius: 9px;
+  background: #101414;
+  border: 1px solid #363f41;
+  padding: 11px 12px;
+  color: inherit;
+  font: inherit;
+}
+#testSearch {
+  width: 208px;
+  font-size: 13px;
+}
+#testRows {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 22px;
+  min-height: 74px;
+}
+.testRow {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding: 5px 0;
+}
+.openRow {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 102px 1fr auto;
+  min-width: 0;
+  gap: 19px;
+  padding: 11px 10px;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.openRow svg {
+  background: #101616;
+  width: 102px;
+  height: 44px;
+  border-radius: 8px;
+}
+.openRow small {
+  display: block;
+  margin-top: 5px;
+  color: var(--quiet);
+  font-weight: 450;
+  font-size: 12px;
+}
+.openRow strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.testResult {
+  font-size: 13px;
+  font-weight: 520;
+  color: #d2dcde;
+}
+.better {
+  color: var(--lime);
+}
+.worse,
+#libraryError,
+#saveError {
+  color: #ffbf81;
+}
+.deleteTest {
+  font-size: 12px;
+}
+#libraryError {
+  padding: 2px 22px 15px;
+}
+#archiveStats {
+  background: #1e302b;
+  color: #e3efec;
+  margin: 0 22px 14px;
+  padding: 13px 16px;
+  border-radius: 9px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+#archiveStats strong {
+  font-weight: 550;
+  color: var(--lime);
+}
+#archiveStats p {
+  font-size: 12px;
+  color: #bacac4;
+  margin-top: 2px;
+}
+.libraryFoot {
+  border-top: 1px solid #ffffff24;
+}
+.libraryFoot span,
+.emptyTests,
+#saveDetails {
+  font-size: 13px;
+  color: var(--quiet);
+  line-height: 1.55;
+}
+.emptyTests {
+  padding: 26px 0 44px;
+  text-align: center;
+}
+.testFields {
+  display: grid;
+  gap: 20px;
+  padding: 22px;
+}
+.testFields label {
+  display: grid;
+  gap: 9px;
+  font-size: 14px;
+}
+.testFields textarea {
+  resize: vertical;
+  min-height: 80px;
+  width: 100%;
+  line-height: 1.55;
+}
+.testFields .testTools {
+  justify-content: space-between;
+}
+.testFields textarea:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 4px;
+}
+@media (max-width: 1080px) {
+  .actions #guide span,
+  .actions #export span {
+    display: none;
+  }
+  #loadedTest {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+  }
+}
+@media (max-width: 860px) {
+  #modes {
+    margin-left: 14px;
+  }
+  #modes button {
+    padding-inline: 9px;
+  }
+  .actions {
+    gap: 4px;
+  }
+  #modes svg {
+    display: none;
+  }
+  #guide,
+  #export {
+    padding: 8px;
+  }
+  #saveTest,
+  #tests {
+    padding: 10px;
+    gap: 5px;
+  }
+}
+@media (max-width: 740px) {
+  .bar {
+    flex-wrap: wrap;
+    height: auto;
+    row-gap: 10px;
+    padding: 10px 0;
+  }
+  #modes {
+    order: 3;
+    width: 100%;
+    margin: 0;
+  }
+  #modes button {
+    flex: 1;
+  }
+  #modes svg {
+    display: block;
+  }
+  #library .heading,
+  #testEditor .heading,
+  .libraryFoot,
+  #testFilters {
+    padding: 12px 14px;
+  }
+  #testFilters {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  #testSearch {
+    width: 100%;
+    font-size: 16px;
+  }
+  #collections button {
+    flex: 1;
+  }
+  #testRows {
+    padding: 0 12px;
+  }
+  #archiveStats {
+    margin: 0 12px 10px;
+  }
+  .openRow {
+    grid-template-columns: 78px 1fr;
+    gap: 4px 12px;
+    padding: 8px 4px;
+  }
+  .openRow svg {
+    width: 78px;
+    grid-row: 1/3;
+  }
+  .testResult {
+    font-size: 12px;
+    grid-column: 2;
+  }
+  .deleteTest {
+    padding: 6px;
+  }
+  .testRow {
+    gap: 3px;
+  }
+  #loadedTest {
+    padding: 12px;
+  }
+  .testTools {
+    gap: 5px;
+  }
+  .testTools .outline {
+    font-size: 12px;
+    padding: 9px;
+  }
+  #libraryTitle {
+    font-size: 16px;
+  }
+  #importTest {
+    font-size: 12px;
+    gap: 4px;
+    padding-inline: 4px;
+  }
+  .testFields {
+    padding: 15px;
+  }
+  .testFields input,
+  .testFields textarea {
+    font-size: 16px;
+  }
+}
+@media (max-width: 455px) {
+  .bar .brand {
+    font-size: 18px;
+  }
+  .bar .brand img {
+    width: 26px;
+  }
+  #tests,
+  #saveTest {
+    font-size: 12px;
+    padding: 10px 8px;
+  }
+  #tests svg,
+  #saveTest svg,
+  #libraryTitle svg,
+  #importTest svg {
+    display: none;
+  }
+  #guide,
+  #export {
+    padding: 6px 5px;
+  }
+  #guide svg,
+  #export svg {
+    width: 15px;
+  }
+  #library .heading {
+    gap: 5px;
+  }
+  #collections button {
+    padding: 0 8px;
+  }
+}
+@media (max-width: 365px) {
+  .bar .brand img,
+  .testTools .outline svg {
+    display: none;
+  }
+  .openRow {
+    grid-template-columns: 1fr;
+  }
+  .openRow svg {
+    display: none;
+  }
+  .testResult {
+    grid-column: 1;
+  }
+}
+#libraryTitle:focus {
+  outline: none;
+}
+#weather {
+  width: 100%;
+  color: var(--lime);
+}
+#airEditor .testFields select {
+  height: 46px;
+  background: #101414;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 10px;
+}
+.airPairs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 16px;
+}
+.airPairs label {
+  min-width: 0;
+}
+#airDensity {
+  font-size: 17px;
+  color: var(--lime);
+  padding-bottom: 10px;
+}
+.groundMode {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.groundMode small {
+  grid-column: 2;
+  color: var(--quiet);
+}
+.groundMode input {
+  accent-color: var(--lime);
+  width: 16px;
+  height: 16px;
+}
+.coverage {
+  padding: 1px 0 21px;
+}
+.coverage h3 {
+  font-size: 16px;
+  margin: 0 0 8px;
+}
+.coverage p {
+  color: var(--quiet);
+  line-height: 1.6;
+  font-size: 13px;
+}
+.maps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 18px 0;
+}
+.maps section {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  padding: 15px;
+}
+.maps section strong {
+  display: block;
+  color: var(--lime);
+  font-size: 22px;
+  font-weight: 550;
+  margin: 6px 0;
+}
+.maps small {
+  color: var(--quiet);
+}
+.bins {
+  display: grid;
+  grid-template-columns: repeat(17, 1fr);
+  gap: 1px;
+  margin: 16px 0 6px;
+}
+.bins i {
+  aspect-ratio: 1;
+  background: #252d2d;
+  border-radius: 1px;
+}
+@media (max-width: 740px) {
+  .maps {
+    grid-template-columns: 1fr;
+  }
+  .maps section {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 10px;
+    align-items: center;
+  }
+  .maps .bins {
+    grid-area: 1/2/4/3;
+    margin: 0;
+  }
+  .maps small:last-child {
+    grid-column: 2;
+    text-align: center;
+  }
+  #collections button {
+    padding: 0 5px;
+    font-size: 12px;
+  }
+  #airEditor .airPairs {
+    gap: 12px 8px;
+  }
+  #airEditor .testFields select {
+    height: 44px;
+    padding: 4px;
+    font-size: 14px;
+  }
+  .airPairs label {
+    font-size: 12px;
+  }
+}
+@media (max-width: 360px) {
+  #collections button {
+    padding: 0 3px;
+    font-size: 11px;
+  }
+}
+#contactReport {
+  font-size: 12px;
+  color: var(--quiet);
+  margin-top: 10px;
+  line-height: 1.6;
+}
+#contactReport summary {
+  color: var(--lime);
+  cursor: pointer;
+}
+#deleteName {
+  overflow-wrap: anywhere;
+}
+#removeNow {
+  color: #ffaf94;
+}
