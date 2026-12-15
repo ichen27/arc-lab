@@ -25,7 +25,7 @@ test('Unity is optional and versioned. Only the four release files are served', 
   const url = await start(dir)
   const html = await (await fetch(url)).text()
   const [, base] = html.match(/(\/unity\/[0-9a-f]{24})\/config\.js/)
-  assert.ok(html.indexOf(base) < html.indexOf('src="app.js"'))
+  assert.ok(html.indexOf(base) < html.indexOf('/app.js"'))
   assert.ok((await (await fetch(url + base + '/config.js')).text()).includes(base))
   for (const file of files) {
     const res = await fetch(url + base + '/' + file)
