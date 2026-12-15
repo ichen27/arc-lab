@@ -2,7 +2,7 @@
 
 ## Run a comparison
 
-Open **Tests → Examples → 7 iron · Opposite curves, same landing**. Select Top to see the different lines. Choose **Save test**, give it a name, and add a note. A saved test freezes the green shot, the blue pin if present, settings and trajectories. Camera position and the playhead remain viewer controls. Editing never overwrites a saved test. **Restore** reloads the selected record. **Save test** creates another version.
+Open **Tests → Examples → 7 iron · Opposite curves, same landing**. Select Top to see the different lines. Choose **Save test**, give it a name, and add a note. A saved test freezes the lime current shot, the blue pin if present, settings and trajectories. Camera position and the playhead remain viewer controls. Editing never overwrites a saved test. **Restore** reloads the selected record. **Save test** creates another version.
 
 Use **Tests → Saved** to search, reopen and delete your own saves. **Next test** advances through the filtered results in order. Confirming deletion removes the saved copy. A currently displayed copy can still be saved again. Archives and bundled examples are read-only.
 
@@ -12,7 +12,7 @@ The standalone HTML and ordinary static builds use browser storage (IndexedDB). 
 
 1. Start with the [portable comparison](../examples/opposite-curves.json) or use the [read-only Dimple exporter](https://github.com/ichen27/golf-launch-monitor-ios/blob/5344035/docs/ARC-LAB.md) to prepare an array from saved level range or pin shots. Keep personal files outside the public checkout.
 2. Open **Tests → Import JSON**. Select a test or an array of 1–250 tests up to 3 MiB. The preview stays in memory. Step through the array with **Next test**. Saving a selected item persists only that item to the destination shown in the dialog.
-3. For paired spin experiments, blue is the offline replay. Green uses the same launch and replaces spin rate and axis with the reference values. The amber diamond on the range marks the virtual target. The two arcs are simulations. The reference provides a landing point, not a sampled measured trajectory.
+3. For paired spin experiments, blue is the offline replay. Lime uses the same launch and replaces spin rate and axis with the reference values. The amber diamond on the range marks the virtual target. The two arcs are simulations. The reference provides a landing point, not a sampled measured trajectory.
 4. Search by club to recompute mean first-landing miss for the matching shots. Each miss is the Euclidean distance between first contacts in the target plane. Convert radial carry and signed lateral displacement to forward distance using the positive square root of carry squared minus lateral displacement squared. The filtered mean covers matched shots only. Capture failures belong in the separate Dimple attempt ledger.
 
 An original calibrated comparison plays the exact supplied samples. The first physics change switches both calibrated flights to public coefficients. This can change both landing positions. Restore the test to return to its original calibration. No private calibration weights are included. Playback cannot modify the source recording or post a score.
