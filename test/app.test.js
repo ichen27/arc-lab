@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs'
 import { createApp } from '../server.js'
 import { deliveryLimits } from '../src/impact.js'
 import { limits } from '../src/physics.js'
+import * as theme from '../src/theme.js'
 test('Static elements and generated controls have distinct IDs', () => {
   const html = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8')
   const ids = [
@@ -15,6 +16,11 @@ test('Static elements and generated controls have distinct IDs', () => {
     'engine',
   ]
   assert.equal(ids.length, new Set(ids).size)
+})
+test('Canvas colors match the stylesheet tokens', () => {
+  const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8')
+  for (const [name, color] of Object.entries(theme))
+    assert.equal(css.match(new RegExp('--' + name + ': (#[0-9a-f]{6});'))?.[1], color)
 })
 test('The production server only serves the built application', async (t) => {
   const app = createApp().listen(0, '127.0.0.1')

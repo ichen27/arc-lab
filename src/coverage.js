@@ -1,3 +1,4 @@
+import { lime } from './theme.js'
 import coverage from '../examples/strike-coverage.json' with { type: 'json' }
 
 // Common scale across profiles. sqrt makes the sparse boundary bins visible.
@@ -52,7 +53,10 @@ export function renderCoverage(container) {
           ' mm high'
         if (count)
           el.style.backgroundColor =
-            'rgba(188,247,120,' + (0.14 + 0.86 * Math.sqrt(count / peak)) + ')'
+            lime +
+            Math.round(255 * (0.14 + 0.86 * Math.sqrt(count / peak)))
+              .toString(16)
+              .padStart(2, '0')
       }
     append(tile, 'small', 'Heel  →  Toe')
   }

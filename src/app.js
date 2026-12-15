@@ -10,10 +10,10 @@ import {
   SlidersHorizontal,
   RotateCcw,
   Box,
-  Maximize,
-  Minimize,
+  Maximize2,
+  Minimize2,
   Wind,
-  Scan,
+  LocateFixed,
   ChevronDown,
   Pin,
   PinOff,
@@ -53,10 +53,10 @@ const icons = {
   settings: SlidersHorizontal,
   restart: RotateCcw,
   box: Box,
-  expand: Maximize,
-  shrink: Minimize,
+  expand: Maximize2,
+  shrink: Minimize2,
   wind: Wind,
-  focus: Scan,
+  focus: LocateFixed,
   chevron: ChevronDown,
   pin: Pin,
   unpin: PinOff,
@@ -318,12 +318,18 @@ function results() {
     } else compare(pin.input, shot.input, controls.launch)
     compare(pin.input, shot.input, [...controls.conditions, ...controls.physics])
     changes.push(...conditionDiff(pin, shot))
-    $('comparison').textContent = changes.length
-      ? (diff > 0 ? '+' : '') +
-        diff.toFixed(1) +
-        (groundOnly ? ' yd total · ' : ' yd carry · ') +
-        changes.join(' · ')
-      : 'Shot pinned. Change a setting to compare both shots.'
+    const tag = (text, css = 'tag') => {
+      const el = document.createElement('span')
+      el.className = css
+      el.textContent = text
+      return el
+    }
+    const gain = (diff > 0 ? '+' : '') + diff.toFixed(1) + (groundOnly ? ' yd total' : ' yd carry')
+    $('comparison').replaceChildren(
+      ...(changes.length
+        ? [tag(gain, 'tag delta'), ...changes.map((change) => tag(change))]
+        : ['Shot pinned. Change a setting to compare both shots.']),
+    )
   }
   $('pin').replaceChildren(icon(pin ? 'unpin' : 'pin'), pin ? 'Unpin' : 'Pin shot')
 }

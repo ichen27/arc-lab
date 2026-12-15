@@ -53,7 +53,7 @@ Select **Ball launch** and Reset. The two modes share wind, surface, physics and
 3. **Bend a shot.** Reset, select Top and change spin axis to +15°. Compare with −15°. Launch direction changes the starting line. Spin axis changes the direction of lift.
 4. **Compare surfaces.** Pin a fairway shot and change Conditions to Bunker. Check the total distance after the bounce and roll.
 
-![Pinned baseline in blue and the same shot without lift in green](examples/no-lift.png)
+![Pinned baseline in blue and the same shot without lift in lime](examples/no-lift.png)
 
 **Play shot** animates the current shot. Use the timeline to scrub, the speed menu for slow motion, and Space to play or pause when the range has focus. Drag or use arrow keys to orbit, scroll to zoom, and double-click to reset the view. The reference stays pinned until you unpin it. Export CSV saves both shots. Reloading clears unsaved changes.
 
