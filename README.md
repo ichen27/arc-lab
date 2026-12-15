@@ -1,13 +1,58 @@
 # Arc Lab
 
-A browser playground for golf ball flight. Adjust a launch, change the forces acting on the ball and compare two trajectories.
+Change the spin on a golf ball and see where it lands. Pin one shot, change a single setting, then compare both paths and export the samples. Arc Lab runs locally in a browser and needs no camera, account or server-side calculation.
 
-The first version is under development. The scope is simulated shots on level ground. No camera, personal shot archive or account is needed.
+**[Download the standalone playground](https://github.com/ichen27/arc-lab/raw/refs/heads/main/examples/arc-lab.html)** · [How the physics works](docs/model.md) · [Comparison data](examples/no-lift.csv)
 
-## Project
+![Arc Lab showing the driver shot, 3D range and launch controls](examples/arc-lab.png)
 
-- Node.js 24 and npm for development
-- Browser-based simulation and 3D visualization
-- MIT license for project code
+## Try it
 
-Please report issues with the launch numbers and expected behavior. Keep personal shot data out of public issues.
+Save [arc-lab.html](examples/arc-lab.html) with GitHub’s Download raw file button. Open the saved file in a modern browser. The script, typeface and graphics are included.
+
+1. **Compare engines.** Pin the default driver. Under Physics change Dimple to Cannon. With identical aerodynamic forces the example carries 235.5 and 234.7 yards respectively.
+2. **Remove lift.** Switch back to Dimple, set lift strength to 0% and select Side. The example now carries 148.1 yards. Turning off drag as well produces a gravity-only airborne path.
+3. **Bend a shot.** Reset, select Top and change spin axis to +15°. Compare with −15°. Launch direction changes the starting line. Spin axis changes the direction of lift.
+4. **Compare surfaces.** Pin a fairway shot and change Conditions to Bunker. Check the total distance after the bounce and roll.
+
+![Pinned baseline in blue and the same shot without lift in green](examples/no-lift.png)
+
+**Play shot** animates the current shot. Use the timeline to scrub, the speed menu for slow motion, and Space to play or pause when the range has focus. Drag or use arrow keys to orbit, scroll to zoom, and double-click to reset the view. The reference stays pinned until you unpin it. Export CSV saves both shots. Reloading clears the current settings.
+
+## Run from source
+
+Use Node.js 24, npm and a current browser. The first install fetches packages from npm.
+
+```sh
+git clone https://github.com/ichen27/arc-lab.git
+cd arc-lab
+npm ci
+npm run build
+npm start
+```
+
+Open [the local app](http://127.0.0.1:8962). The server reads built files at startup. Rebuild and restart after edits. For static hosting, serve the contents of `dist/`. To produce the portable file, run `npm run offline`.
+
+## Status and limits
+
+The playground simulates one regulation ball over level ground using public example coefficients. The club presets are illustrative. The ground response approximates a first bounce and roll. High winds and extreme force settings are experiments. Agreement between solvers does not verify real landing accuracy. See the [model and input conventions](docs/model.md) and [validation notes](docs/validation.md).
+
+## Files
+
+| Artifact | Contents |
+| --- | --- |
+| [Standalone HTML](examples/arc-lab.html) | One-file offline app with dependency notices |
+| [Desktop](examples/arc-lab.png) and [phone](examples/phone.png) | Browser screenshots of the default shot |
+| [No lift](examples/no-lift.png) and [CSV](examples/no-lift.csv) | Comparison and full time series exported from the app |
+| [Reference fixtures](test/reference.json) | Five synthetic launches and expected outputs in SI |
+| [Source](src/) | Flight equations, controls, 3D projection and export |
+
+## Checks and contributions
+
+Run `bash ci/run.sh` for a clean install, build, tests and formatting checks. Run `npm test` after a build for a faster pass. See [browser checks](docs/validation.md) for the expected user flow.
+
+Open an issue with your browser version, launch parameters, expected result and a synthetic example. Keep individual recordings and private calibration files out of issues and pull requests. Include tests for changed behavior and update affected examples.
+
+## Credits and license
+
+Project code is [MIT licensed](LICENSE). Arc Lab implements the public [SwingScope flight model](https://github.com/ichen27/golf-launch-monitor-ios/blob/b877b4e/docs/RESEARCH.md#flight-model) and compares it with [cannon-es](https://github.com/pmndrs/cannon-es). The app uses [Lucide](https://lucide.dev) icons and [Inter](https://rsms.me/inter/). See [third-party notices](NOTICE.txt).

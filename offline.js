@@ -17,4 +17,4 @@ const html = readFileSync('dist/index.html', 'utf8')
     'download="notices.txt" href="' + data('notices.txt', 'text/plain') + '"',
   )
   .replace('</body>', () => '<script>' + script + '</script></body>')
-writeFileSync('examples/arc-lab.html', html)
+writeFileSync('examples/arc-lab.html', html.replace(/^[ 	]+$/gm, ''))
