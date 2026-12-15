@@ -1,0 +1,209 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { readFileSync } from 'node:fs'
+import { setImmediate } from 'node:timers/promises'
+import { demoTests, unpackShot } from '../packages/physics/contract.js'
+import { ballRadius, sample, yard } from '../src/physics.js'
+import { address, phaseAt, replayEnd, swingFor } from '../src/replay/motion.js'
+import { CameraRig } from '../src/replay/camera.js'
+import { createUnityReplay, framesFor } from '../src/replay/unity.js'
+
+const pair = JSON.parse(readFileSync(new URL('../examples/opposite-curves.json', import.meta.url)))
+const shot = unpackShot(pair.current)
+const pin = unpackShot(pair.pinned)
+const swing = swingFor(shot)
+const xyz = (v) => [v.x, v.z, v.y]
+const centre = (p) => [p.x, p.y, p.z + ballRadius]
+const rig = new CameraRig()
+
+test('Unity receives synchronized tips and camera in metres on forward and backward seeks', () => {
+  const frame = framesFor(shot, pin, { carry: 13, offline: -5 }, swing)
+  const at = (t) => frame(t, rig.update(shot, t, 1.72), 41, true)
+  const apex = at(shot.apex.t)
+  for (const t of [address, -0.18, 0, 0.001, shot.hang, shot.end.t, pin.end.t, 2.532]) {
+    const data = at(t)
+    assert.deepEqual(data.eye, xyz(rig.eye))
+    assert.deepEqual(data.aim, xyz(rig.aim))
+    assert.deepEqual(data.target, [12 * yard, -5 * yard, 0])
+    assert.equal(data.fov, 41)
+    assert.deepEqual(data.pose.slice(0, 3), xyz(swing(t).grip))
+    assert.deepEqual(data.pose.slice(3, 6), xyz(swing(t).head))
+    assert.ok(data.pose.every(Number.isFinite))
+    for (const [points, original] of [
+      [data.current, shot],
+      [data.pinned, pin],
+    ]) {
+      assert.equal(points.length % 3, 0)
+      assert.ok(points.length <= 201 * 3)
+      assert.deepEqual(points.slice(-3), centre(sample(original.path, t)))
+      if (t <= 0) assert.deepEqual(points, [0, 0, ballRadius])
+      if (t >= original.end.t) {
+        const saved = Array.from({ length: points.length / 3 }, (_, i) =>
+          points.slice(i * 3, i * 3 + 3),
+        )
+        for (const event of [original.apex, original.first]) {
+          assert.ok(
+            saved.some(([x, y, z]) => x === event.x && y === event.y && z === event.z + ballRadius),
+          )
+        }
+      }
+    }
+  }
+  assert.deepEqual(at(shot.apex.t), apex)
+  assert.deepEqual(at(0).current, [0, 0, ballRadius])
+})
+
+test('The studio clock follows the longer pin after the bunker shot comes to rest', () => {
+  const demo = demoTests().find((test) => test.name === 'Driver · Fairway vs. bunker')
+  const bunker = unpackShot(demo.current)
+  const fairway = unpackShot(demo.pinned)
+  const frame = framesFor(bunker, fairway, null, swingFor(bunker))
+  const rest = replayEnd(bunker, fairway)
+  assert.ok(rest > bunker.end.t + 4)
+  assert.equal(rest, fairway.end.t)
+  assert.equal(replayEnd(fairway, bunker), rest)
+  assert.equal(replayEnd(bunker, null), bunker.end.t)
+  const halfway = (bunker.end.t + rest) / 2
+  const during = frame(halfway, rig, 41, true)
+  assert.equal(phaseAt(bunker, halfway), 'Rest')
+  assert.deepEqual(during.current.slice(-3), centre(bunker.end))
+  assert.deepEqual(during.pinned.slice(-3), centre(sample(fairway.path, halfway)))
+  assert.notDeepEqual(during.pinned.slice(-3), centre(fairway.end))
+  const final = frame(rest, rig, 41, true)
+  assert.deepEqual(final.current.slice(-3), centre(bunker.end))
+  assert.deepEqual(final.pinned.slice(-3), centre(fairway.end))
+  assert.deepEqual(frame(halfway, rig, 41, true), during)
+})
+
+test('No trail still transmits the moving ball. Missing pin and target stay empty', () => {
+  const data = framesFor(shot, null, null, swing)(shot.hang, rig, 41, false)
+  assert.deepEqual(data.current, centre(shot.first))
+  assert.deepEqual(data.pinned, [])
+  assert.deepEqual(data.target, [])
+  assert.equal(data.trail, false)
+})
+
+test('Standalone replay never looks up a canvas or loads Unity', () => {
+  assert.equal(
+    createUnityReplay(() => assert.fail('No Unity redraw')),
+    null,
+  )
+})
+
+function browser(t) {
+  const ui = {}
+  const scripts = []
+  const messages = []
+  globalThis.devicePixelRatio = 2
+  globalThis.document = {
+    getElementById(id) {
+      return (ui[id] ??= {
+        style: {},
+        setAttribute(key, value) {
+          this[key] = value
+        },
+        addEventListener() {},
+      })
+    },
+    createElement: () => ({}),
+    head: { append: (script) => scripts.push(script) },
+  }
+  globalThis.createUnityInstance = async (canvas, config, progress) => {
+    assert.equal(canvas, ui.unityCanvas)
+    assert.equal(config.codeUrl, '/unity/v1/range.wasm')
+    assert.equal(config.devicePixelRatio, 1.65)
+    progress(1)
+    return { SendMessage: (...args) => messages.push(args) }
+  }
+  t.after(() => {
+    delete globalThis.devicePixelRatio
+    delete globalThis.document
+    delete globalThis.createUnityInstance
+  })
+  const view = createUnityReplay(() => {}, '/unity/v1')
+  view.visible(true)
+  return { ui, scripts, messages, view }
+}
+
+test('The player loads once, ignores hidden frames and resumes at the current time', async (t) => {
+  const { ui, scripts, messages, view } = browser(t)
+  assert.equal(scripts.length, 0)
+  ui.unityToggle.onclick()
+  assert.equal(ui.unityLoad.hidden, false)
+  assert.equal(scripts[0].src, '/unity/v1/range.loader.js')
+  assert.equal(
+    view.draw(() => assert.fail('No frame until the player is ready')),
+    false,
+  )
+  view.visible(false)
+  scripts[0].onload()
+  await setImmediate()
+  assert.deepEqual(messages.pop(), ['ArcReplay', 'Suspend'])
+  assert.equal(ui.unityCanvas.style.visibility, 'hidden')
+  view.visible(true)
+  assert.equal(ui.unityCanvas.style.visibility, 'visible')
+  assert.equal(ui.unityLoad.hidden, true)
+  assert.ok(view.draw((t) => ({ t }), 1.3))
+  assert.deepEqual(messages.pop(), ['ArcReplay', 'ShowFrame', '{"t":1.3}'])
+  ui.unityToggle.onclick()
+  assert.deepEqual(messages.pop(), ['ArcReplay', 'Suspend'])
+  assert.equal(
+    view.draw(() => ({})),
+    false,
+  )
+  ui.unityToggle.onclick()
+  assert.equal(scripts.length, 1)
+})
+
+test('A player load failure keeps the standard replay available', async (t) => {
+  const { ui, scripts, view } = browser(t)
+  t.mock.method(console, 'warn', () => {})
+  view.select(true)
+  scripts[0].onerror(new Error('Offline'))
+  await setImmediate()
+  assert.equal(ui.unityCanvas.style.visibility, 'hidden')
+  assert.equal(ui.unityLoad.hidden, true)
+  assert.equal(ui.unityToggle['aria-pressed'], 'false')
+  assert.match(ui.studioError.textContent, /Standard replay/)
+  assert.equal(
+    view.draw(() => ({})),
+    false,
+  )
+})
+
+for (const method of ['Suspend', 'ShowFrame']) {
+  test(`A failed ${method} releases the player once and survives shutdown errors`, async (t) => {
+    const { ui, scripts, view } = browser(t)
+    t.mock.method(console, 'warn', () => {})
+    let quits = 0
+    globalThis.createUnityInstance = async () => ({
+      SendMessage(_, call) {
+        if (call === method) throw Error('Player lost')
+      },
+      Quit() {
+        quits++
+        if (method === 'Suspend') throw Error('Already stopped')
+        return Promise.reject(Error('Unable to quit'))
+      },
+    })
+    view.select(true)
+    scripts[0].onload()
+    await setImmediate()
+    if (method === 'Suspend') view.visible(false)
+    else
+      assert.equal(
+        view.draw(() => ({})),
+        false,
+      )
+    await setImmediate()
+    view.visible(true)
+    assert.equal(quits, 1)
+    assert.equal(ui.unityCanvas.style.visibility, 'hidden')
+    assert.equal(ui.unityToggle.disabled, true)
+    assert.equal(ui.studioError.hidden, false)
+    assert.equal(
+      view.draw(() => ({})),
+      false,
+    )
+  })
+}

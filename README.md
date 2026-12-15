@@ -10,6 +10,12 @@ Move the strike on a clubface, change the delivery angles or edit ball launch di
 
 Save [arc-lab.html](examples/arc-lab.html) with GitHub’s Download raw file button. Open the saved file in a modern browser. The script, typeface and graphics are included.
 
+### Replay the same shot in Unity
+
+The optional [Dimple Unity range](docs/unity.md) adds a second renderer to **3D replay**. On a server with the player installed, select **Unity** to switch at the current playhead or open `#unity`. The golfer, markers and trails follow the same timeline. The site starts with the standard renderer and downloads the Unity player only when selected. Standalone HTML keeps the lightweight replay.
+
+[View a seven iron at address](https://github.com/ichen27/golf-launch-monitor-ios/blob/main/examples/range/unity/arc-address.png) · [Compare the two ball paths](https://github.com/ichen27/golf-launch-monitor-ios/blob/main/examples/range/unity/arc-flight.png)
+
 ### Save and revisit tests
 
 Pin a shot, change one variable and choose **Save test**. Add a name and notes. **Tests → Saved** restores both paths and inputs, even after reloading. Use **Restore** to discard edits or save a separate copy. Open **Examples** for eight experiments, or **Strikes** to compare the distribution of 300,000 simulated contacts.

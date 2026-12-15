@@ -5,6 +5,8 @@ import { sample, ballRadius, mph, rad } from '../physics.js'
 // Keep the ball's center one radius above the solver's ground-relative trace.
 const v = (x, y, z) => new Vector3(x, y, z)
 export const address = -1.4
+// Both balls run on one clock. Each stops on its own last recorded sample.
+export const replayEnd = (shot, pin) => Math.max(shot.end.t, pin?.end.t ?? 0)
 export const worldPoint = (p) => v(p.x, p.z + ballRadius, p.y)
 export const ballAt = (shot, t) => worldPoint(sample(shot.path, t))
 export const smooth = (t, a, b) => MathUtils.smoothstep(t, a, b)
