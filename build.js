@@ -5,6 +5,8 @@ await build({
   entryPoints: ['src/app.js'],
   bundle: true,
   format: 'iife',
+  // Escape multiline shader strings consistently for the standalone HTML.
+  supported: { 'template-literal': false },
   minify: true,
   target: 'es2022',
   outfile: 'dist/app.js',
@@ -15,6 +17,6 @@ await copyFile(
   'dist/inter.woff2',
 )
 let credits = ''
-for (const name of ['cannon-es', '@fontsource-variable/inter', 'lucide'])
+for (const name of ['three', 'cannon-es', '@fontsource-variable/inter', 'lucide'])
   credits += name + '\n\n' + (await readFile('node_modules/' + name + '/LICENSE', 'utf8')) + '\n\n'
-await writeFile('dist/notices.txt', credits)
+await writeFile('dist/notices.txt', credits.trimEnd() + '\n')
