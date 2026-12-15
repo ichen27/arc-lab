@@ -69,17 +69,14 @@
               <div class="diagram" id="vertical"></div>
               <div class="diagram" id="horizontal"></div>
             </div>
-            <canvas
-              id="range"
-              aria-label="Ball trajectory. Drag to rotate the 3D view or use the arrow keys. Double-click to reset."
-              tabindex="0"
-            ></canvas>
+            <canvas id="range" aria-label="Trajectory analysis chart" tabindex="0"></canvas>
             <div id="world" hidden>
-              <canvas
+              <div
+                role="application"
                 id="course"
                 tabindex="0"
                 aria-label="3D replay. Drag to orbit, scroll to zoom. WASD moves the camera. Q and E change height. Space plays or pauses."
-              ></canvas>
+              ></div>
               <canvas id="unityCanvas" aria-hidden="true"></canvas>
               <canvas id="referenceTrail" hidden aria-hidden="true"></canvas>
               <div id="unityLoad" role="status" hidden>
@@ -87,6 +84,10 @@
                 <progress id="unityProgress" aria-label="Unity loading progress" max="1"></progress>
               </div>
               <div id="locator" hidden></div>
+              <div id="pathKey" aria-label="Replay paths" hidden>
+                <span id="pinKey"></span><span id="shotKey"></span
+                ><span id="orangeKey">Full TrackMan</span>
+              </div>
               <div id="sceneStatus">
                 <strong id="phase">Address</strong><span id="telemetry"></span>
               </div>
@@ -120,10 +121,9 @@
                   Impact
                 </button>
                 <button data-view="Studio" aria-pressed="false" id="studioView">
-                  <i data-icon="box"></i>3D replay
+                  <i data-icon="box"></i>Unity
                 </button>
-                <button data-view="3D" aria-pressed="true">Range</button
-                ><button data-view="Side" aria-pressed="false">Side</button
+                <button data-view="Side" aria-pressed="false">Side</button
                 ><button data-view="Top" aria-pressed="false">Top</button>
               </div>
               <div class="corner">
@@ -135,7 +135,7 @@
               </div>
             </div>
             <div id="windinfo"><i data-icon="wind"></i><span></span></div>
-            <div id="orbitHint"><i data-icon="orbit"></i>Drag to orbit</div>
+
             <div id="readout" hidden></div>
           </div>
           <div id="cinema" hidden>
@@ -151,14 +151,6 @@
                 <i data-icon="target"></i>Track ball
               </button>
               <button id="trails" aria-pressed="true"><i data-icon="route"></i>Trail</button>
-              <button
-                id="unityToggle"
-                aria-pressed="false"
-                title="Load the Dimple range in Unity"
-                hidden
-              >
-                <i data-icon="box"></i>Unity
-              </button>
               <span id="lensHint"></span>
             </div>
             <div id="events">
@@ -510,14 +502,14 @@
       <article>
         <h3>Run a 3D replay</h3>
         <p>
-          Choose 3D replay with either input mode. Edit a setting to reset the swing. Play shot runs
-          from the address position through rest. At 0.00 s the club meets the ball. Use the event
-          buttons to jump, the step buttons to move 10 milliseconds, or drag the timeline. Change
-          speed from 0.05× to 8× and expand the view for more room.
+          Choose Unity on a server with the player installed. Edit a setting to reset the swing.
+          Play shot runs from the address position through rest. At 0.00 s the club meets the ball.
+          Use the event buttons to jump, the step buttons to move 10 milliseconds, or drag the
+          timeline. Change speed from 0.05× to 8× and expand the view for more room.
         </p>
-        <p id="unityHelp" hidden>
-          Unity loads Dimple’s practice range on demand. Switch it off to see the same instant in
-          the standard view. The blue ring follows the pinned ball. An amber diamond marks a virtual
+        <p>
+          Saved comparisons open at the apex. Play starts the full swing. The blue ring follows the
+          pinned ball. Dashed orange uses the full TrackMan launch. An amber diamond marks a virtual
           reference landing when available. The swing is illustrative and the playing surface stays
           level.
         </p>
@@ -580,9 +572,8 @@
           Hang time ends at first contact. Playback includes the roll.
         </p>
         <p>
-          In Range, drag to orbit, scroll to zoom and double-click to reset. Side and Top are
-          orthographic. Side stretches height for readability. The flag, ball marker and tracer are
-          enlarged. The terrain beyond the grid is decorative.
+          Use Side to compare heights and Top to see sideways movement. Side stretches height for
+          readability. These charts also work offline.
         </p>
         <h3>Save and compare</h3>
         <p>
@@ -592,8 +583,9 @@
         </p>
         <p>
           In Dimple replay comparisons, amber marks TrackMan’s virtual landing point. Blue shows the
-          pinned flight and green shows the current flight. The trajectories are simulations. Edits
-          use Arc Lab’s public coefficients. Restore returns to the exact saved samples.
+          pinned flight and green shows the current flight. Dashed orange uses all five TrackMan
+          launch values when supplied. The trajectories are simulations. Edits use Arc Lab’s public
+          coefficients. Restore returns to the exact saved samples.
         </p>
         <h3>Model limits</h3>
         <p>

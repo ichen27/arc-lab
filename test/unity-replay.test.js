@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { setImmediate } from 'node:timers/promises'
 import { demoTests, unpackShot } from '../packages/physics/contract.js'
 import { ballRadius, sample, yard } from '../src/physics.js'
-import { address, phaseAt, replayEnd, swingFor } from '../src/replay/motion.js'
+import { address, phaseAt, replayEnd, replayPreview, swingFor } from '../src/replay/motion.js'
 import { CameraRig } from '../src/replay/camera.js'
 import { createUnityReplay, framesFor } from '../src/replay/unity.js'
 
@@ -127,8 +127,8 @@ function browser(t) {
 
 test('The player loads once, ignores hidden frames and resumes at the current time', async (t) => {
   const { ui, scripts, messages, view } = browser(t)
-  assert.equal(scripts.length, 0)
-  ui.unityToggle.onclick()
+  assert.equal(scripts.length, 1)
+  assert.equal(ui.unityToggle, undefined)
   assert.equal(ui.unityLoad.hidden, false)
   assert.equal(scripts[0].src, '/unity/v1/range.loader.js')
   assert.equal(
@@ -145,26 +145,24 @@ test('The player loads once, ignores hidden frames and resumes at the current ti
   assert.equal(ui.unityLoad.hidden, true)
   assert.ok(view.draw((t) => ({ t }), 1.3))
   assert.deepEqual(messages.pop(), ['ArcReplay', 'ShowFrame', '{"t":1.3}'])
-  ui.unityToggle.onclick()
+  view.visible(false)
   assert.deepEqual(messages.pop(), ['ArcReplay', 'Suspend'])
   assert.equal(
     view.draw(() => ({})),
     false,
   )
-  ui.unityToggle.onclick()
+  view.visible(true)
   assert.equal(scripts.length, 1)
 })
 
-test('A player load failure keeps the standard replay available', async (t) => {
+test('A player load failure reports a retry and chart options', async (t) => {
   const { ui, scripts, view } = browser(t)
   t.mock.method(console, 'warn', () => {})
-  view.select(true)
   scripts[0].onerror(new Error('Offline'))
   await setImmediate()
   assert.equal(ui.unityCanvas.style.visibility, 'hidden')
   assert.equal(ui.unityLoad.hidden, true)
-  assert.equal(ui.unityToggle['aria-pressed'], 'false')
-  assert.match(ui.studioError.textContent, /Standard replay/)
+  assert.match(ui.studioError.textContent, /Side or Top/)
   assert.equal(
     view.draw(() => ({})),
     false,
@@ -186,7 +184,6 @@ for (const method of ['Suspend', 'ShowFrame']) {
         return Promise.reject(Error('Unable to quit'))
       },
     })
-    view.select(true)
     scripts[0].onload()
     await setImmediate()
     if (method === 'Suspend') view.visible(false)
@@ -199,7 +196,6 @@ for (const method of ['Suspend', 'ShowFrame']) {
     view.visible(true)
     assert.equal(quits, 1)
     assert.equal(ui.unityCanvas.style.visibility, 'hidden')
-    assert.equal(ui.unityToggle.disabled, true)
     assert.equal(ui.studioError.hidden, false)
     assert.equal(
       view.draw(() => ({})),
@@ -254,4 +250,21 @@ test('Orange overlay samples the replay clock, rewinds and clears on legacy shot
     draw(args[0], camera, args[1], args[2], 400, 200)
     assert.equal(canvas.hidden, true)
   }
+})
+
+test('Comparisons preview the apex and a single shot opens at address', () => {
+  assert.equal(replayPreview(shot, null, null), address)
+  assert.equal(replayPreview(shot, shot, null), shot.apex.t)
+  assert.equal(replayPreview(shot, null, shot), shot.apex.t)
+  assert.ok(replayPreview(shot, shot, shot) > 0)
+})
+
+test('Only Unity is offered for 3D playback alongside analysis tabs', () => {
+  const html = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8')
+  assert.deepEqual(
+    [...html.matchAll(/data-view="(.*?)"/g)].map((m) => m[1]),
+    ['Impact', 'Studio', 'Side', 'Top'],
+  )
+  assert.ok(!html.includes('unityToggle'))
+  assert.match(html, /id="unityCanvas"/)
 })

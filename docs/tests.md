@@ -1,5 +1,11 @@
 # Test library
 
+## Open a comparison directly
+
+On a private server with Unity and a Dimple archive, the home page opens the first archived comparison at its apex. Blue shows the original Dimple replay, green substitutes TrackMan spin and dashed orange uses all five TrackMan launch values. **Play** starts from address. **Next test** advances to the next comparison. The small key in the scene labels a single shot when only one trajectory is present.
+
+Opening an archive entry or saved test gives it a link such as `#replay/archive-1`. Refresh to reopen the saved state. Local saves require the same browser and storage. Private saves require the signed-in site. An imported file needs to be saved before it can be reopened this way. Unsaved edits and the current playback time are temporary.
+
 ## Run a comparison
 
 Open **Tests → Examples → 7 iron · Opposite curves, same landing**. Select Top to see the different lines. Choose **Save test**, give it a name, and add a note. A saved test freezes the green shot, the blue pin and orange reference when supplied, settings and trajectories. Camera position and the playhead remain viewer controls. Editing never overwrites a saved test. **Restore** reloads the selected record. **Save test** creates another version.

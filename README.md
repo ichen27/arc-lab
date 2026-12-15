@@ -12,7 +12,7 @@ Save [arc-lab.html](examples/arc-lab.html) with GitHub’s Download raw file but
 
 ### Replay the same shot in Unity
 
-The optional [Dimple Unity range](docs/unity.md) adds a second renderer to **3D replay**. On a server with the player installed, select **Unity** to switch at the current playhead or open `#unity`. The golfer, markers and trails follow the same timeline. The site starts with the standard renderer and downloads the Unity player only when selected. Standalone HTML keeps the lightweight replay.
+[Dimple’s Unity range](docs/unity.md) is the only 3D player. With the Unity build installed, open **Unity** to see a shot. Saved comparisons open at the apex and **Play** starts from address. A private server with a paired Dimple archive opens its first comparison by default. The portable HTML and servers without Unity offer Side, Top and impact analysis charts.
 
 [View a seven iron at address](https://github.com/ichen27/golf-launch-monitor-ios/blob/main/examples/range/unity/arc-address.png) · [Compare the two ball paths](https://github.com/ichen27/golf-launch-monitor-ios/blob/main/examples/range/unity/arc-flight.png)
 
@@ -26,7 +26,7 @@ The portable app stores tests in the current browser. Use JSON to transfer them.
 
 ### Watch a swing in 3D
 
-Select **Club impact → 3D replay** or append `#studio` to the URL. Change delivery or wind, then press **Play shot**. The first 1.4 seconds show an illustrative swing. Impact is at zero. For a close look, choose **Orbit ball**, jump to **Impact**, step back a few times and play at 0.05×. Select **Follow shot** to fly downrange with the ball. The 3D view needs WebGL 2. The Range, Side, Top and Impact views work independently.
+On a Unity server, select **Club impact → Unity** or append `#studio` to the URL. Change delivery or wind, then press **Play shot**. The first 1.4 seconds show an illustrative swing. Impact is at zero. For a close look, choose **Orbit ball**, jump to **Impact**, step back a few times and play at 0.05×. Select **Follow shot** to fly downrange with the ball. The 3D view needs WebGL 2. The Range, Side, Top and Impact views work independently.
 
 | Control | Effect |
 | --- | --- |
@@ -61,7 +61,7 @@ Select **Ball launch** and Reset. The two modes share wind, surface, physics and
 
 ![Pinned baseline in blue and the same shot without lift in green](examples/no-lift.png)
 
-**Play shot** animates the current shot. Use the timeline to scrub, the speed menu for slow motion, and Space to play or pause when the range has focus. Drag or use arrow keys to orbit, scroll to zoom, and double-click to reset the view. The reference stays pinned until you unpin it. Export CSV saves both shots. Reloading clears unsaved changes.
+**Play shot** animates the current shot. Use the timeline to scrub, the speed menu for slow motion, and Space to play or pause when the range has focus. In Unity, drag to orbit, scroll to zoom and use Reset camera to return to Follow. The reference stays pinned until you unpin it. Export CSV saves all displayed paths. Reloading clears unsaved changes.
 
 ## Run from source
 

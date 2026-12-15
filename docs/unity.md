@@ -1,8 +1,8 @@
 # Replay a saved test on the Dimple range
 
-Open **3D replay → Unity** on a server that has the player installed. Choose **Tests → Examples → 7 iron · Opposite curves, same landing**. Try Apex and Landing, then switch Unity off. The ball stays at the same instant. Use **Free roam** to see how the two shots approach the same spot. The timeline reaches Rest after the last ball stops, including the orange reference when present.
+Unity is the only 3D player. Open **Unity** on a server with the player installed. A private library with paired flights opens its first comparison automatically. Choose **Tests → Examples → 7 iron · Opposite curves, same landing**. Comparisons start paused at Apex so you can see the paths. Press Play to start from address. Try Landing, Side and Top. Use **Free roam** to see how the two shots approach the same spot. The timeline reaches Rest after the last ball stops, including the orange reference when present.
 
-The green line follows the current shot. The blue line and ring follow the pin. A paired offline test also has an amber diamond at the virtual reference landing. When the exporter supplies all five TrackMan inputs and their simulated path, the browser draws a dashed orange line and ring over either 3D viewer. The overlay projects the saved samples through the shared camera at the current time. Trail hides it. As a screen overlay it can remain visible through scenery. The ground is level even where the scenery shows a different lie. Both views use the supplied flight, bounce and roll. Changes to a saved calibrated comparison follow the [usual profile rules](tests.md). A body pose is illustrative, including when the ball data came from an actual shot.
+The green line follows the current shot. The blue line and ring follow the pin. A paired offline test also has an amber diamond at the virtual reference landing. When the exporter supplies all five TrackMan inputs and their simulated path, the browser draws a dashed orange line and ring over Unity. The overlay projects the saved samples through the shared camera at the current time. Trail hides it. As a screen overlay it can remain visible through scenery. The ground is level even where the scenery shows a different lie. The charts and Unity use the supplied flight, bounce and roll. Changes to a saved calibrated comparison follow the [usual profile rules](tests.md). A body pose is illustrative, including when the ball data came from an actual shot.
 
 ## Run locally
 
@@ -14,7 +14,7 @@ npm run build
 ARC_UNITY_DIR="$PWD/../arc-replay-v1/Build" npm start
 ```
 
-Open [the replay](http://127.0.0.1:8962/#unity). Without the environment variable the server omits Unity and its extra browser permissions. An unavailable player returns the viewer to the standard scene. The portable HTML never requests Unity. Reload the page to release a loaded player completely.
+Open [the replay](http://127.0.0.1:8962/#unity). Without the environment variable the server omits Unity and its extra browser permissions. If Unity fails to start, reload to retry or inspect the Side and Top charts. The portable HTML provides the analysis charts without loading a 3D player. Reload the page to release a loaded player completely.
 
 ## Integration and validation
 

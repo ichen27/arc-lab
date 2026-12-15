@@ -70,8 +70,7 @@ async function loadPlayer(base, canvas, progress, fail) {
   return instance
 }
 
-// A lost context may reject even the shutdown call. The fallback must
-// remain usable regardless of when (or whether) shutdown completes.
+// A lost context may reject even the shutdown call.
 async function release(player) {
   try {
     await player.Quit()
@@ -80,26 +79,18 @@ async function release(player) {
   }
 }
 
-// Keep the ordinary canvas available as the input surface and fallback.
-// An unselected or hidden view may finish loading but must not take focus.
+// Loading may finish while a chart is visible. Suspend until replay resumes.
 export function createUnityReplay(redraw, base = globalThis.ARC_UNITY) {
   if (!base) return null
   const $ = (id) => document.getElementById(id)
   const canvas = $('unityCanvas')
-  const toggle = $('unityToggle')
   const loading = $('unityLoad')
   const error = $('studioError')
   let instance, pending, timeout
-  let selected = false,
-    visible = false,
+  let visible = false,
     failed = false
-  toggle.hidden = false
-  const help = $('unityHelp')
-  if (help) help.hidden = false
   function sync() {
-    const running = visible && selected && !failed
-    toggle.setAttribute('aria-pressed', String(selected))
-    toggle.title = selected ? 'Return to standard replay' : 'Load the Dimple range in Unity'
+    const running = visible && !failed
     loading.hidden = !running || !!instance
     canvas.style.visibility = running && instance ? 'visible' : 'hidden'
     if (!running && instance) {
@@ -111,7 +102,7 @@ export function createUnityReplay(redraw, base = globalThis.ARC_UNITY) {
     }
     if (failed && visible) {
       error.textContent =
-        'Unity is unavailable. Standard replay is ready. Reload the page to retry.'
+        'Unity could not load. Reload to retry, or choose Side or Top to inspect the paths.'
       error.hidden = false
     }
     if (visible) redraw()
@@ -120,11 +111,9 @@ export function createUnityReplay(redraw, base = globalThis.ARC_UNITY) {
     if (failed) return
     clearTimeout(timeout)
     failed = true
-    selected = false
     const player = instance
     instance = null
     if (player) void release(player)
-    toggle.disabled = true
     console.warn('Unity replay unavailable', reason)
     sync()
   }
@@ -132,33 +121,27 @@ export function createUnityReplay(redraw, base = globalThis.ARC_UNITY) {
     $('unityProgress').value = fraction
     $('unityPercent').textContent = fraction < 1 ? Math.floor(fraction * 100) + '%' : 'Starting…'
   }
-  function select(value) {
-    if (failed) return
-    selected = value
-    if (selected && !pending) {
-      progress(0)
-      timeout = setTimeout(() => fail('Loading timed out'), 120000)
-      canvas.addEventListener('webglcontextlost', fail, { once: true })
-      pending = loadPlayer(base, canvas, progress, fail)
-        .then((player) => {
-          clearTimeout(timeout)
-          if (failed) return release(player)
-          instance = player
-          sync()
-        })
-        .catch(fail)
-    }
-    sync()
+  function load() {
+    progress(0)
+    timeout = setTimeout(() => fail('Loading timed out'), 120000)
+    canvas.addEventListener('webglcontextlost', fail, { once: true })
+    pending = loadPlayer(base, canvas, progress, fail)
+      .then((player) => {
+        clearTimeout(timeout)
+        if (failed) return release(player)
+        instance = player
+        sync()
+      })
+      .catch(fail)
   }
-  toggle.onclick = () => select(!selected)
   return {
-    select,
     visible(value) {
       visible = value
+      if (visible && !pending && !failed) load()
       sync()
     },
     draw(frames, ...args) {
-      if (!selected || !visible || !instance) return false
+      if (!visible || !instance) return false
       try {
         instance.SendMessage('ArcReplay', 'ShowFrame', JSON.stringify(frames(...args)))
         return true
