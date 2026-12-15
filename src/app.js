@@ -17,7 +17,6 @@ import {
   ChevronDown,
   Pin,
   PinOff,
-  Orbit,
   X,
   MoveHorizontal,
   MoveVertical,
@@ -32,7 +31,7 @@ import { createScene } from './scene.js'
 import { profiles, stock, deliveryLimits, example, impactShot } from './impact.js'
 import { enableStrike, showStrike, drawImpact, strikeLabel } from './diagrams.js'
 import { createStudio } from './replay/studio.js'
-import { address, replayEnd } from './replay/motion.js'
+import { address, replayEnd, replayPreview } from './replay/motion.js'
 import { setupConditions, conditionDiff } from './conditions.js'
 import { setupLibrary } from './library.js'
 import { unpackShot } from '../packages/physics/contract.js'
@@ -60,7 +59,6 @@ const icons = {
   chevron: ChevronDown,
   pin: Pin,
   unpin: PinOff,
-  orbit: Orbit,
   close: X,
   carry: MoveHorizontal,
   total: Route,
@@ -75,9 +73,10 @@ function icon(name) {
   return el
 }
 for (const el of document.querySelectorAll('[data-icon]')) el.replaceWith(icon(el.dataset.icon))
-const scene = createScene($('range'), () => {
-  $('orbitHint').hidden = true
-})
+const scene = createScene($('range'))
+const hasUnity = Boolean(globalThis.ARC_UNITY)
+const flightView = hasUnity ? 'Studio' : 'Side'
+$('studioView').hidden = !hasUnity
 let studio
 const inStudio = () => view === 'Studio' && !inspect
 const startTime = () => (inStudio() ? address : 0)
@@ -89,7 +88,7 @@ let clubMode = false,
 let shot,
   pin = null,
   trackman = null,
-  view = '3D',
+  view = flightView,
   time = 0,
   playing = false,
   frame = 0,
@@ -351,7 +350,6 @@ function seek(n, full = false) {
   $('elapsed').textContent = clock(time)
   $('time').setAttribute('aria-valuetext', clock(time))
   $('readout').hidden = full || inStudio()
-  $('orbitHint').hidden = inspect || view !== '3D' || !full
   if (inStudio()) {
     studio.draw(time)
     const events = eventTimes()
@@ -425,7 +423,8 @@ function update(frozen = null, changed = true) {
   syncTimeline()
   if (inStudio()) studio.set(shot, pin, library.reference(), trackman)
   else if (!inspect) scene.show(shot, pin, library.reference(), trackman)
-  seek(startTime(), true)
+  // Show the comparison immediately. Play still starts at address.
+  seek(inStudio() ? replayPreview(shot, pin, trackman) : 0, true)
 }
 function animate(now) {
   const delta = (Math.max(0, now - last) / 1000) * Number($('playbackSpeed').value)
@@ -510,7 +509,8 @@ function setView(next) {
   for (const item of $('views').children)
     item.setAttribute('aria-pressed', item.dataset.view === next)
   $('analysis').hidden = !inspect
-  $('transport').hidden = $('home').hidden = inspect
+  $('transport').hidden = inspect
+  $('home').hidden = !isStudio
   $('windinfo').hidden = inspect || isStudio
   $('world').hidden = $('cinema').hidden = !isStudio
   $('display').classList.toggle('studio', isStudio)
@@ -520,18 +520,17 @@ function setView(next) {
   if (inspect) {
     pause()
     if (shot) seek(0, true)
-    $('readout').hidden = $('orbitHint').hidden = true
+    $('readout').hidden = true
   } else if (isStudio) {
-    $('readout').hidden = $('orbitHint').hidden = true
+    $('readout').hidden = true
     if (shot) {
       studio.set(shot, pin, library.reference(), trackman)
-      seek(preview ? address : time, preview)
+      seek(preview ? replayPreview(shot, pin, trackman) : time, preview)
     }
   } else {
     if ((wasInspecting || wasStudio) && shot) scene.show(shot, pin, library.reference(), trackman)
     scene.view(view)
     if (shot) seek(time, preview)
-    $('orbitHint').hidden = view !== '3D' || !preview
     $('readout').hidden = preview
   }
 }
@@ -551,7 +550,7 @@ function selectMode(impact, replay = false, frozen = null) {
   ballTab.hidden = impact
   const first = impact ? clubTab : ballTab
   first.click()
-  setView(replay ? 'Studio' : frozen ? '3D' : impact ? 'Impact' : view === 'Studio' ? '3D' : view)
+  setView(replay || frozen ? flightView : impact ? 'Impact' : view)
   update(frozen, !frozen)
 }
 $('manualMode').onclick = () => {
@@ -565,8 +564,26 @@ $('seeImpact').onclick = () => {
   setView('Impact')
   $('display').scrollIntoView({ block: 'start' })
 }
-function route() {
+async function route() {
   const hash = location.hash
+  const direct = hash.match(/^#replay\/(archive-\d+|[a-f0-9-]{36}|example-\d+)$/)
+  if (
+    direct ||
+    (!shot &&
+      hasUnity &&
+      document.body.dataset.library === 'private' &&
+      ['', '#unity', '#studio', '#studio-launch'].includes(hash))
+  ) {
+    const opened = await library.resume(direct?.[1], hash)
+    if (opened || location.hash !== hash) return
+    if (!shot) selectMode(false)
+    if (direct) {
+      await library.browse()
+      $('libraryError').hidden = false
+      $('libraryError').textContent = 'This test is unavailable. Choose another from the library.'
+    }
+    return
+  }
   if (['#tests', '#dimple', '#examples', '#strikes'].includes(hash)) {
     if (!shot) selectMode(false)
     library.browse({ '#dimple': 'archive', '#examples': 'examples', '#strikes': 'coverage' }[hash])
@@ -574,7 +591,6 @@ function route() {
   }
   const studioView = hash === '#studio' || hash === '#unity'
   selectMode(hash === '#impact' || studioView, studioView || hash === '#studio-launch')
-  if (hash === '#unity') studio?.useUnity()
 }
 window.onhashchange = route
 $('home').onclick = () => {
@@ -583,7 +599,6 @@ $('home').onclick = () => {
     return
   }
   scene.reset()
-  $('orbitHint').hidden = view !== '3D' || !preview
 }
 $('expand').onclick = () => {
   const expanded = document.body.classList.toggle('expanded')
@@ -625,7 +640,7 @@ const environment = setupConditions(pause, update)
 const library = setupLibrary({
   pause,
   shots: () => ({ shot, pin, trackman }),
-  restore(test) {
+  restore(test, id) {
     const frozen = unpackShot(test.current)
     pin = test.pinned ? unpackShot(test.pinned) : null
     trackman = test.trackman ? unpackShot(test.trackman) : null
@@ -636,10 +651,14 @@ const library = setupLibrary({
       ? 'example'
       : delivery.club
     const mode = !!frozen.delivery
-    history.replaceState(null, '', mode ? '#impact' : '#launch')
+    history.replaceState(
+      null,
+      '',
+      id && !id.startsWith('import-') ? '#replay/' + id : mode ? '#impact' : '#launch',
+    )
     scene.reset()
     studio?.reset()
-    selectMode(mode, inStudio(), frozen)
+    selectMode(mode, true, frozen)
   },
   exit() {
     trackman = null

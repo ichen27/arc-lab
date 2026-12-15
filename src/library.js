@@ -95,7 +95,7 @@ export function setupLibrary({ pause, shots, restore, exit }) {
     selected = id
     if (dialog.open) dialog.close()
     if (editor.open) editor.close()
-    restore(clean)
+    restore(clean, id)
     if (innerWidth <= 960) $('loadedTest').scrollIntoView({ block: 'start' })
   }
   function updateTitle() {
@@ -274,6 +274,7 @@ export function setupLibrary({ pause, shots, restore, exit }) {
             sequence = sequence.filter((id) => id !== r.id)
             if (selected === r.id) {
               selected = null
+              history.replaceState(null, '', '#launch')
               modified = true
               updateTitle()
             }
@@ -288,15 +289,7 @@ export function setupLibrary({ pause, shots, restore, exit }) {
     }
     container.scrollTop = 0
   }
-  async function browse(tab) {
-    pause()
-    showError('libraryError')
-    if (!dialog.open) dialog.showModal()
-    $('libraryTitle').focus()
-    $('testSearch').value = ''
-    $('testRows').replaceChildren(node('p', 'Loading tests…', 'emptyTests'))
-    $('archiveStats').hidden = true
-    $('storageNote').textContent = 'Tests are saved in ' + destination + '.'
+  function prepareExamples() {
     demos ??= [
       ...demoTests(),
       ...[...weatherTests(), ...groundTests()].map(({ current, pinned, name, notes }) => ({
@@ -308,6 +301,42 @@ export function setupLibrary({ pause, shots, restore, exit }) {
         pinned: packShot(pinned),
       })),
     ]
+  }
+  async function resume(id, hash) {
+    try {
+      let ids, tab
+      if (id && isExample(id)) {
+        prepareExamples()
+        tab = 'examples'
+        ids = demos.map((_, i) => 'example-' + i)
+      } else {
+        const data = await listTests()
+        tab = !id || id.startsWith('archive-') ? 'archive' : 'saved'
+        if (tab === 'saved') data.saved.sort((a, b) => b.created - a.created)
+        ids = data[tab].map((r) => r.id)
+      }
+      const key = id ?? ids[0]
+      if (!ids.includes(key)) return false
+      const test = await pick(key)
+      if (location.hash !== hash) return false
+      collection = tab
+      sequence = ids
+      open(test, key)
+      return true
+    } catch {
+      return false
+    }
+  }
+  async function browse(tab) {
+    pause()
+    showError('libraryError')
+    if (!dialog.open) dialog.showModal()
+    $('libraryTitle').focus()
+    $('testSearch').value = ''
+    $('testRows').replaceChildren(node('p', 'Loading tests…', 'emptyTests'))
+    $('archiveStats').hidden = true
+    $('storageNote').textContent = 'Tests are saved in ' + destination + '.'
+    prepareExamples()
     let data = { saved: [], archive: [] }
     try {
       data = await listTests()
@@ -446,6 +475,7 @@ export function setupLibrary({ pause, shots, restore, exit }) {
   }
   return {
     browse,
+    resume,
     refresh: (changed) => {
       if (changed && active) modified = true
       updateTitle()

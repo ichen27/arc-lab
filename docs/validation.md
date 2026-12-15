@@ -12,7 +12,7 @@ The suite also checks both engines against the analytic gravity-only trajectory,
 
 ## Browser checks
 
-1. Open the production server and confirm the driver shows 235.5 yd carry. Check the Range, Side and Top views. Drag to orbit, reset the camera and expand the view. Escape should restore the dashboard.
+1. Open the production server and confirm the driver shows 235.5 yd carry. Check the Side and Top views and expand the view. Escape should restore the dashboard.
 2. Pin the shot. Change Physics to Cannon and confirm 234.7 yd. Return to Dimple, set lift and drag to zero and confirm 226.3 yd. Restore drag to 100% and confirm 148.1 yd. Compare with [the exported example](../examples/no-lift.csv).
 3. Change club, spin axis, wind, gravity and surface. Check that Reset restores the default shot and keeps the pin. Unpin and check that the second path disappears.
 4. Play at 2×, pause and scrub the timeline. Inspect the readout. Repeat at narrow screen widths and check that the controls stay within the viewport.
@@ -32,10 +32,10 @@ The suite also checks both engines against the analytic gravity-only trajectory,
 
 The automated suite verifies the world and time mapping, contact point and face angles, club speed and direction around impact, fixed club length, reversible scrubbing, deterministic follow camera and independent free movement. Numerical checks establish the constraints imposed on the animation. They cannot validate a physical swing.
 
-1. Open `#studio`. Check the 7 iron in the address position at −1.40 s. Jump to Impact, step back 10 ms, play at 0.05× and then change to 4×. Pause and scrub. Verify that the golfer, club, ball and tracer all move together.
+1. Open `#studio` on a Unity server without a private archive. Check the 7 iron in the address position at −1.40 s. Jump to Impact, step back 10 ms, play at 0.05× and then change to 4×. Pause and scrub. Verify that the golfer, club, ball and tracer all move together.
 2. Jump to Apex at 3.14 s. Check 104.0 ft. In Free roam, enable Track ball. Move sideways and up while paused. The image must change while the clock stays put. Jump to Landing. The ring should stay centered. Drag to release the lock. Rest should report zero speed.
 3. Try Tee view, Face on and Orbit ball. Check zoom, reset, expand, Escape and the trail toggle. Compare carry before and after changing cameras. Pin and change one input. Check the previous path, both engine options and the switch between Ball launch and Club impact.
-4. Repeat with the offline file and a narrow viewport. Check touch movement, pinch zoom, tracking, scrubbing and landscape expansion. With WebGL 2 disabled, check that 3D replay offers guidance and the other views remain functional.
+4. Repeat on the Unity server at a narrow viewport. Check touch movement, pinch zoom, tracking, scrubbing and landscape expansion. With WebGL 2 disabled, check that 3D replay offers guidance and the other views remain functional.
 
 ## Saved test checks
 
@@ -47,7 +47,8 @@ The automated suite verifies the world and time mapping, contact point and face 
 
 ## Unity replay checks
 
-1. Start the [Unity-enabled server](unity.md). Open `#studio`, verify no player assets have loaded, then select Unity. Check the first load and the next visit separately. Verify the golfer and club at Setup, Impact, Apex and Landing. Toggle between renderers at a paused instant. Time, aim, launch, carry and offline should agree.
+1. Start the [Unity-enabled server](unity.md). Open `#studio` and verify the Unity player loads automatically. Check the first load and the next visit separately. Verify the golfer and club at Setup, Impact, Apex and Landing. Switch to Top and return to Unity at a paused instant. Time, aim, launch, carry and offline should agree.
 2. Open the seven-iron opposite-curves example from within replay. Check the pinned and current paths, the Trail switch and backward seeking. Try the fairway and bunker example. At Rest the pinned ball should have finished rolling too. If working with an authorized paired archive, check its amber landing reference and preserve the original file.
 3. Use the face-on, tracking and free cameras at desktop and phone widths. Check pause, zoom, expand and switching to a diagram. Resize while paused. Confirm that inputs remain usable after loading Unity.
-4. Block the loader request and check that the browser view and controls still work. Repeat with the standalone HTML offline. Check the server without a player as well.
+4. Block the loader request and check the error message and the Side and Top controls. Confirm the offline HTML and a server without a player offer charts only.
+5. On a private instance open the home page and verify the first comparison appears at Apex. Open Next test and refresh. Check the same test returns, its legend matches its available paths and Play starts at address.

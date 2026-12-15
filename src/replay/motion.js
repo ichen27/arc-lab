@@ -5,6 +5,8 @@ import { sample, ballRadius, mph, rad } from '../physics.js'
 // Keep the ball's center one radius above the solver's ground-relative trace.
 const v = (x, y, z) => new Vector3(x, y, z)
 export const address = -1.4
+// Paused comparisons open after the paths diverge. Play always starts at address.
+export const replayPreview = (shot, pin, full) => (pin || full ? shot.apex.t : address)
 // All paths run on one clock. Each stops on its own last recorded sample.
 export const replayEnd = (shot, pin, trackman) =>
   Math.max(shot.end.t, pin?.end.t ?? 0, trackman?.end.t ?? 0)
