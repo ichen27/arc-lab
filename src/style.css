@@ -2373,17 +2373,32 @@ a {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 5px 14px;
   max-width: calc(100% - 36px);
   background: #10191ed9;
   color: #f5f8f8;
-  padding: 7px 11px;
   border-radius: 8px;
   font-size: 11px;
   font-weight: 550;
-  pointer-events: none;
+  pointer-events: auto;
+  gap: 2px 6px;
+  padding: 4px 7px;
 }
-#pathKey span:before {
+#pathKey button {
+  font: inherit;
+  display: inline-block;
+  border-radius: 5px;
+  padding: 5px;
+}
+#pathKey button:disabled {
+  opacity: 1;
+}
+#pathKey button[aria-pressed='true'] {
+  background: #ffffff29;
+}
+#pathKey:has([aria-pressed='true']) [aria-pressed='false'] {
+  opacity: 0.62;
+}
+#pathKey button:before {
   content: '';
   display: inline-block;
   width: 14px;
@@ -2402,8 +2417,8 @@ a {
     top: 55px;
     max-width: calc(100% - 20px);
     font-size: 10px;
-    gap: 4px 8px;
-    padding: 5px 8px;
+    gap: 0;
+    padding: 3px;
   }
 }
 

@@ -268,3 +268,50 @@ test('Only Unity is offered for 3D playback alongside analysis tabs', () => {
   assert.ok(!html.includes('unityToggle'))
   assert.match(html, /id="unityCanvas"/)
 })
+
+test('A paused study previews all three flights through first contact and can isolate each path', async () => {
+  const { referenceTrail } = await import('../src/replay/reference-trail.js')
+  const { PerspectiveCamera } = await import('three')
+  const camera = new PerspectiveCamera(55, 2, 0.01, 1000)
+  camera.position.set(-10, 1, 2)
+  camera.lookAt(10, 1, 0)
+  camera.updateMatrixWorld()
+  const strokes = []
+  const noop = () => {}
+  let tip
+  const ctx = {
+    setTransform: noop,
+    clearRect: noop,
+    beginPath: noop,
+    setLineDash: noop,
+    moveTo: (x, y) => {
+      tip = [x, y]
+    },
+    lineTo: (x, y) => {
+      tip = [x, y]
+    },
+    stroke() {
+      if (this.strokeStyle.length === 7) strokes.push([this.strokeStyle, tip])
+    },
+    arc: noop,
+  }
+  const canvas = { getContext: () => ctx }
+  const draw = referenceTrail(canvas)
+  const options = { current: shot, pinned: pin, preview: true }
+  const render = (time, extra = {}) => {
+    strokes.length = 0
+    draw(shot, camera, time, true, 600, 300, { ...options, ...extra })
+    return new Map(strokes)
+  }
+  const all = render(-0.25)
+  assert.deepEqual([...all.keys()], ['#83c6ff', '#bcf778', '#ff913b'])
+  for (const [i, solo] of ['pinKey', 'shotKey', 'orangeKey'].entries()) {
+    const isolated = render(-0.25, { solo })
+    assert.deepEqual([...isolated], [[...all][i]])
+    assert.deepEqual(render(i === 0 ? pin.hang : shot.hang, { solo, preview: false }), isolated)
+    assert.notDeepEqual(render(0.25, { solo, preview: false }), isolated)
+  }
+  assert.equal(render(-0.25, { preview: false }).size, 0)
+  assert.equal(canvas.hidden, true)
+  assert.deepEqual(render(-0.25), all)
+})
