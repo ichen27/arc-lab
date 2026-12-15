@@ -10,6 +10,14 @@ Move the strike on a clubface, change the delivery angles or edit ball launch di
 
 Save [arc-lab.html](examples/arc-lab.html) with GitHub’s Download raw file button. Open the saved file in a modern browser. The script, typeface and graphics are included.
 
+### Save and revisit tests
+
+Pin a shot, change one variable and choose **Save test**. Add a name and notes. **Tests → Saved** restores both paths and inputs, even after reloading. Use **Restore** to discard edits or save a separate copy. Open **Examples** for eight experiments, or **Strikes** to compare the distribution of 300,000 simulated contacts.
+
+The portable app stores tests in the current browser. Use JSON to transfer them. Try importing [a seven-iron comparison](examples/opposite-curves.json). The [test library guide](docs/tests.md) explains Dimple imports, the optional single-owner server and how original paths stay separate from edits.
+
+![The test library with synthetic comparisons](examples/tests.png)
+
 ### Watch a swing in 3D
 
 Select **Club impact → 3D replay** or append `#studio` to the URL. Change delivery or wind, then press **Play shot**. The first 1.4 seconds show an illustrative swing. Impact is at zero. For a close look, choose **Orbit ball**, jump to **Impact**, step back a few times and play at 0.05×. Select **Follow shot** to fly downrange with the ball. The 3D view needs WebGL 2. The Range, Side, Top and Impact views work independently.
@@ -47,7 +55,7 @@ Select **Ball launch** and Reset. The two modes share wind, surface, physics and
 
 ![Pinned baseline in blue and the same shot without lift in green](examples/no-lift.png)
 
-**Play shot** animates the current shot. Use the timeline to scrub, the speed menu for slow motion, and Space to play or pause when the range has focus. Drag or use arrow keys to orbit, scroll to zoom, and double-click to reset the view. The reference stays pinned until you unpin it. Export CSV saves both shots. Reloading clears the current settings.
+**Play shot** animates the current shot. Use the timeline to scrub, the speed menu for slow motion, and Space to play or pause when the range has focus. Drag or use arrow keys to orbit, scroll to zoom, and double-click to reset the view. The reference stays pinned until you unpin it. Export CSV saves both shots. Reloading clears unsaved changes.
 
 ## Run from source
 
@@ -65,7 +73,7 @@ Open [the local app](http://127.0.0.1:8962). The server reads built files at sta
 
 ## Status and limits
 
-The playground simulates one regulation ball over level ground using public example coefficients. The club presets are illustrative. The ground response approximates a first bounce and roll. High winds and extreme force settings are experiments. Agreement between solvers does not verify real landing accuracy. See the [model and input conventions](docs/model.md) and [validation notes](docs/validation.md).
+The playground simulates one regulation ball over level ground using public example coefficients. The club presets are illustrative. The standard ground response approximates one bounce and roll. Try [atmosphere and wind shear](docs/weather.md) in Conditions and [experimental turf](docs/ground.md) in Physics for repeated impacts, spin and skid. High winds and extreme force settings are experiments. Agreement between solvers does not verify real landing accuracy. See the [model and input conventions](docs/model.md) and [validation notes](docs/validation.md).
 
 ## Files
 
@@ -77,6 +85,8 @@ The playground simulates one regulation ball over level ground using public exam
 | [Impact desktop](examples/impact.png) and [phone](examples/impact-mobile.png) | 7 iron example with side and overhead views |
 | [Strike comparison](examples/strike.png) and [CSV](examples/strike.csv) | 20 mm toe impact and the centered baseline with both delivery inputs and paths |
 | [No lift](examples/no-lift.png) and [CSV](examples/no-lift.csv) | Comparison and full time series exported from the app |
+| [Strike maps](examples/coverage.png) and [data](examples/strike-coverage.json) | Joint sampling comparisons across nine clubs |
+| [Turf study](examples/ground.png) | Backspin, repeated contacts and energy diagnostics |
 | [Reference fixtures](test/reference.json) | Five synthetic launches and expected outputs in SI |
 | [Source](src/) | Impact and flight equations, controls, diagrams, 3D projection and export |
 
