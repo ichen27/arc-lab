@@ -52,3 +52,6 @@ The automated suite verifies the world and time mapping, contact point and face 
 3. Use the face-on, tracking and free cameras at desktop and phone widths. Check pause, zoom, expand and switching to a diagram. Resize while paused. Confirm that inputs remain usable after loading Unity.
 4. Block the loader request and check the error message and the Side and Top controls. Confirm the offline HTML and a server without a player offer charts only.
 5. On a private instance open the home page and verify the first comparison appears at Apex. Open Next test and refresh. Check the same test returns, its legend matches its available paths and Play starts at address.
+
+6. With v2, enter **Woods ’19** while paused on a pair. Switch between all three sculpture cameras, zoom and return. Check that time, camera, pin and metrics survive. The timeline and shot data are hidden during inspection. Verify that v1 omits this control.
+7. Open `#iron-study`, replay from Setup, step through Impact, and compare Top and Finish from both Down the line and Face on. The demonstration uses the ordinary range golfer. Check the portable GLB in Blender and verify that it has no animation or skin.
