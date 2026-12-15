@@ -32,7 +32,7 @@ import { createScene } from './scene.js'
 import { profiles, stock, deliveryLimits, example, impactShot } from './impact.js'
 import { enableStrike, showStrike, drawImpact, strikeLabel } from './diagrams.js'
 import { createStudio } from './replay/studio.js'
-import { address } from './replay/motion.js'
+import { address, replayEnd } from './replay/motion.js'
 import { setupConditions, conditionDiff } from './conditions.js'
 import { setupLibrary } from './library.js'
 import { unpackShot } from '../packages/physics/contract.js'
@@ -81,6 +81,7 @@ const scene = createScene($('range'), () => {
 let studio
 const inStudio = () => view === 'Studio' && !inspect
 const startTime = () => (inStudio() ? address : 0)
+const endTime = () => replayEnd(shot, inStudio() ? pin : null)
 const settings = { ...initial }
 const delivery = { ...example }
 let clubMode = false,
@@ -335,8 +336,14 @@ function pause() {
   $('launchShot').replaceChildren(icon('play'), 'Play shot')
 }
 const clock = (value) => value.toFixed(2) + ' s'
+function syncTimeline() {
+  $('time').min = startTime()
+  if (!shot) return
+  $('time').max = endTime()
+  $('duration').textContent = clock(endTime())
+}
 function seek(n, full = false) {
-  time = Math.min(shot.end.t, Math.max(startTime(), n))
+  time = Math.min(endTime(), Math.max(startTime(), n))
   preview = full
   $('time').value = time
   paint($('time'))
@@ -414,9 +421,8 @@ function update(frozen = null, changed = true) {
     'Wind ' + settings.wind + ' mph' + (settings.wind ? ' · ' + settings.bearing + '°' : '')
   results()
   library.refresh(changed)
-  $('time').max = shot.end.t
-  $('duration').textContent = clock(shot.end.t)
-  if (inStudio()) studio.set(shot, pin)
+  syncTimeline()
+  if (inStudio()) studio.set(shot, pin, library.reference())
   else if (!inspect) scene.show(shot, pin, library.reference())
   seek(startTime(), true)
 }
@@ -424,7 +430,7 @@ function animate(now) {
   const delta = (Math.max(0, now - last) / 1000) * Number($('playbackSpeed').value)
   last = now
   seek(time + delta)
-  if (time >= shot.end.t) pause()
+  if (time >= endTime()) pause()
   else frame = requestAnimationFrame(animate)
 }
 function play(fromStart) {
@@ -434,7 +440,7 @@ function play(fromStart) {
     pause()
     return
   }
-  if (fromStart || preview || time >= shot.end.t) seek(startTime())
+  if (fromStart || preview || time >= endTime()) seek(startTime())
   cancelAnimationFrame(frame)
   playing = true
   last = performance.now()
@@ -452,7 +458,7 @@ $('time').oninput = () => {
   seek(+$('time').value)
 }
 function eventTimes() {
-  return { start: address, impact: 0, apex: shot.apex.t, landing: shot.hang, rest: shot.end.t }
+  return { start: address, impact: 0, apex: shot.apex.t, landing: shot.hang, rest: endTime() }
 }
 function scrub(t) {
   if (!shot) return
@@ -508,7 +514,7 @@ function setView(next) {
   $('world').hidden = $('cinema').hidden = !isStudio
   $('display').classList.toggle('studio', isStudio)
   $('range').style.visibility = inspect || isStudio ? 'hidden' : ''
-  $('time').min = startTime()
+  syncTimeline()
   studio?.visible(isStudio)
   if (inspect) {
     pause()
@@ -517,7 +523,7 @@ function setView(next) {
   } else if (isStudio) {
     $('readout').hidden = $('orbitHint').hidden = true
     if (shot) {
-      studio.set(shot, pin)
+      studio.set(shot, pin, library.reference())
       seek(preview ? address : time, preview)
     }
   } else {
@@ -565,10 +571,9 @@ function route() {
     library.browse({ '#dimple': 'archive', '#examples': 'examples', '#strikes': 'coverage' }[hash])
     return
   }
-  selectMode(
-    hash === '#impact' || hash === '#studio',
-    hash === '#studio' || hash === '#studio-launch',
-  )
+  const studioView = hash === '#studio' || hash === '#unity'
+  selectMode(hash === '#impact' || studioView, studioView || hash === '#studio-launch')
+  if (hash === '#unity') studio?.useUnity()
 }
 window.onhashchange = route
 $('home').onclick = () => {
@@ -632,7 +637,7 @@ const library = setupLibrary({
     history.replaceState(null, '', mode ? '#impact' : '#launch')
     scene.reset()
     studio?.reset()
-    selectMode(mode, false, frozen)
+    selectMode(mode, inStudio(), frozen)
   },
   exit() {
     pin = null

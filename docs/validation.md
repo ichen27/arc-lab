@@ -44,3 +44,10 @@ The automated suite verifies the world and time mapping, contact point and face 
 3. Open the pressure, wind shear and experimental turf examples. Change weather, turn on turf, save and reopen. Inspect the ground contacts and compare the CSV rebound fields with the recorded events. Verify standard settings after reset.
 4. In a private instance with a paired archive, search for a club. Check that counts and the mean of individual first-landing misses reflect the filtered rows. Advance with **Next test**. Compare a restored path with the recorded samples before any edits. Test a launch beyond 45° of spin tilt. Editing a calibrated pair should switch both paths to public coefficients. Restoring it must recover the archived calculation.
 5. Repeat at phone widths and in the full-size viewer. Confirm storage location text. In the default static build verify that the library sends no test data over the network. On a private single-owner server verify access control, persistence across restarts and denial of archive deletion.
+
+## Unity replay checks
+
+1. Start the [Unity-enabled server](unity.md). Open `#studio`, verify no player assets have loaded, then select Unity. Check the first load and the next visit separately. Verify the golfer and club at Setup, Impact, Apex and Landing. Toggle between renderers at a paused instant. Time, aim, launch, carry and offline should agree.
+2. Open the seven-iron opposite-curves example from within replay. Check the pinned and current paths, the Trail switch and backward seeking. Try the fairway and bunker example. At Rest the pinned ball should have finished rolling too. If working with an authorized paired archive, check its amber landing reference and preserve the original file.
+3. Use the face-on, tracking and free cameras at desktop and phone widths. Check pause, zoom, expand and switching to a diagram. Resize while paused. Confirm that inputs remain usable after loading Unity.
+4. Block the loader request and check that the browser view and controls still work. Repeat with the standalone HTML offline. Check the server without a player as well.

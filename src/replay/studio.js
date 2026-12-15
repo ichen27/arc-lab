@@ -3,6 +3,7 @@ import { ballRadius, sample, foot, mph, yard } from '../physics.js'
 import { ballAt, worldPoint, swingFor, phaseAt, address } from './motion.js'
 import { course } from './course.js'
 import { golfer } from './golfer.js'
+import { createUnityReplay, framesFor } from './unity.js'
 import { CameraRig, bindControls } from './camera.js'
 
 const $ = (id) => document.getElementById(id)
@@ -69,8 +70,12 @@ export function createStudio(canvas, onSpace) {
   const current = trace(scene, 0xc4ff65),
     reference = trace(scene, 0x58bcff)
   const rig = new CameraRig()
+  const unity = createUnityReplay(() => draw(time))
   let shot,
     swing,
+    pinned,
+    target,
+    frames,
     time = address,
     active = false,
     trails = true
@@ -99,6 +104,10 @@ export function createStudio(canvas, onSpace) {
       marker.style.left = 50 * (point.x + 1) + '%'
       marker.style.top = 50 * (1 - point.y) + '%'
     }
+    if (unity?.draw(frames, time, rig, camera.fov, trails)) return
+    player.draw(swing(time), time)
+    current.reveal(time, trails)
+    reference.reveal(time, trails)
     renderer.render(scene, camera)
   }
   function resize() {
@@ -120,9 +129,6 @@ export function createStudio(canvas, onSpace) {
     shade.position.set(position.x, 0.003, position.z)
     shade.material.opacity = 0.53 / (1 + p.z * 1.8)
     shade.scale.setScalar(Math.min(4, 1 + p.z * 2))
-    player.draw(swing(t), t)
-    current.reveal(t, trails)
-    reference.reveal(Infinity, trails)
     $('phase').textContent = phaseAt(shot, t)
     const speed = t < 0 || t >= shot.end.t ? 0 : p.speed / mph
     $('telemetry').textContent =
@@ -161,15 +167,22 @@ export function createStudio(canvas, onSpace) {
   }
   sync()
   return {
-    set(s, pin) {
-      if (shot === s) return
+    useUnity() {
+      unity?.select(true)
+    },
+    set(s, pin, goal) {
+      if (shot === s && pinned === pin && target === goal) return
       shot = s
+      pinned = pin
+      target = goal
       swing = swingFor(s)
+      if (unity) frames = framesFor(s, pin, goal, swing)
       current.set(s)
       reference.set(pin)
     },
     visible(value) {
       active = value
+      unity?.visible(value)
       if (!active) stop()
       else resize()
     },

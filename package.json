@@ -7,7 +7,7 @@
     "build": "node build.js",
     "start": "node server.js",
     "test": "node --test test/*.test.js",
-    "ci": "npm run build && npm test && node --check server.js && node --check offline.js && prettier --check src packages test build.js server.js offline.js",
+    "ci": "npm run build && npm test && node --check server.js && node --check offline.js && prettier --check src packages test build.js server.js unity-assets.js offline.js",
     "offline": "npm run build && node offline.js"
   },
   "engines": {

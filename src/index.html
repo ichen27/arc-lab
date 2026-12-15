@@ -77,6 +77,11 @@
                 tabindex="0"
                 aria-label="3D replay. Drag to orbit, scroll to zoom. WASD moves the camera. Q and E change height. Space plays or pauses."
               ></canvas>
+              <canvas id="unityCanvas" aria-hidden="true"></canvas>
+              <div id="unityLoad" role="status" hidden>
+                <div>Loading Unity range <span id="unityPercent"></span></div>
+                <progress id="unityProgress" aria-label="Unity loading progress" max="1"></progress>
+              </div>
               <div id="locator" hidden></div>
               <div id="sceneStatus">
                 <strong id="phase">Address</strong><span id="telemetry"></span>
@@ -142,6 +147,14 @@
                 <i data-icon="target"></i>Track ball
               </button>
               <button id="trails" aria-pressed="true"><i data-icon="route"></i>Trail</button>
+              <button
+                id="unityToggle"
+                aria-pressed="false"
+                title="Load the Dimple range in Unity"
+                hidden
+              >
+                <i data-icon="box"></i>Unity
+              </button>
               <span id="lensHint"></span>
             </div>
             <div id="events">
@@ -497,6 +510,12 @@
           from the address position through rest. At 0.00 s the club meets the ball. Use the event
           buttons to jump, the step buttons to move 10 milliseconds, or drag the timeline. Change
           speed from 0.05× to 8× and expand the view for more room.
+        </p>
+        <p id="unityHelp" hidden>
+          Unity loads Dimple’s practice range on demand. Switch it off to see the same instant in
+          the standard view. The blue ring follows the pinned ball. An amber diamond marks a virtual
+          reference landing when available. The swing is illustrative and the playing surface stays
+          level.
         </p>
         <p>
           Follow shot moves from the tee to a chase view. Tee view and Face on stay with the golfer.
