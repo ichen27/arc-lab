@@ -24,9 +24,13 @@ import {
 } from 'lucide'
 import { simulate, initial, clubs, surfaces, limits, foot, mph, sample } from './physics.js'
 import { createScene } from './scene.js'
+import { profiles, stock, deliveryLimits, example, impactShot } from './impact.js'
+import { enableStrike, showStrike, drawImpact, strikeLabel } from './diagrams.js'
 import { csv } from './export.js'
 const $ = (id) => document.getElementById(id)
 const icons = {
+  route: Route,
+  target: Target,
   book: BookOpen,
   download: Download,
   play: Play,
@@ -60,6 +64,9 @@ const scene = createScene($('range'), () => {
   $('orbitHint').hidden = true
 })
 const settings = { ...initial }
+const delivery = { ...example }
+let clubMode = false,
+  inspect = false
 let shot,
   pin = null,
   view = '3D',
@@ -69,6 +76,11 @@ let shot,
   last = 0,
   preview = true
 const fields = {
+  clubSpeed: ['Club speed', 'mph'],
+  dynamicLoft: ['Dynamic loft', '°'],
+  attack: ['Attack angle', '°'],
+  face: ['Face angle', '°'],
+  path: ['Club path', '°'],
   speed: ['Ball speed', 'mph'],
   loft: ['Launch angle', '°'],
   direction: ['Launch direction', '°'],
@@ -83,6 +95,7 @@ const fields = {
 }
 const edits = {}
 const controls = {
+  delivery: Object.keys(deliveryLimits),
   launch: ['speed', 'loft', 'direction', 'spin', 'axis'],
   conditions: ['wind', 'bearing', 'surface', 'gravity'],
   physics: ['engine', 'drag', 'lift', 'decay'],
@@ -94,6 +107,14 @@ const paint = (input) =>
   )
 function option(select, items) {
   for (const name of items) select.add(new Option(name, name))
+}
+enableStrike(delivery, update)
+$('profile').add(new Option('7 Iron · Example', 'example'))
+option($('profile'), Object.keys(profiles))
+$('profile').onchange = () => {
+  const name = $('profile').value
+  Object.assign(delivery, name === 'example' ? example : stock(name))
+  update()
 }
 option($('club'), Object.keys(clubs))
 const custom = new Option('Custom shot', 'custom')
@@ -130,8 +151,9 @@ for (const [panel, keys] of Object.entries(controls))
       }
       continue
     }
+    const source = panel === 'delivery' ? delivery : settings
     const [label, unit] = fields[key],
-      [min, max, step] = limits[key]
+      [min, max, step] = deliveryLimits[key] || limits[key]
     block.innerHTML =
       '<div class="fieldhead"><label for="' +
       key +
@@ -155,25 +177,25 @@ for (const [panel, keys] of Object.entries(controls))
     number.onkeydown = (e) => {
       if (e.key === 'Enter') number.blur()
       if (e.key === 'Escape') {
-        number.value = settings[key]
+        number.value = source[key]
         number.blur()
       }
     }
     number.onchange = () => {
       if (number.value === '') {
-        number.value = settings[key]
+        number.value = source[key]
         return
       }
-      settings[key] = Math.max(min, Math.min(max, Number(number.value)))
+      source[key] = Math.max(min, Math.min(max, Number(number.value)))
       update()
     }
     slider.oninput = () => {
-      settings[key] = Number(slider.value)
+      source[key] = Number(slider.value)
       update()
     }
     edits[key] = () => {
-      number.value = settings[key]
-      slider.value = settings[key]
+      number.value = source[key]
+      slider.value = source[key]
       paint(slider)
       slider.setAttribute('aria-valuetext', number.value + ' ' + unit)
     }
@@ -223,19 +245,31 @@ function results() {
   }
   $('reference').hidden = $('comparison').hidden = !pin
   if (pin) {
-    const changes = Object.keys(settings).filter((k) => pin.input[k] !== settings[k])
+    const changes = []
     const diff = shot.carry - pin.carry
+    const compare = (before, after, keys) => {
+      for (const key of keys) {
+        if (before[key] === after[key]) continue
+        const [label, u] = fields[key] || [key === 'engine' ? 'Engine' : 'Surface', '']
+        const format = (x) => (typeof x === 'number' ? Number(x.toFixed(2)) : x)
+        changes.push(label + ' ' + format(before[key]) + ' → ' + format(after[key]) + u)
+      }
+    }
+    if (shot.delivery && pin.delivery) {
+      if (shot.delivery.club !== pin.delivery.club)
+        changes.push(pin.delivery.club + ' → ' + shot.delivery.club)
+      if (strikeLabel(shot.delivery) !== strikeLabel(pin.delivery))
+        changes.push('Strike ' + strikeLabel(pin.delivery) + ' → ' + strikeLabel(shot.delivery))
+      compare(pin.delivery, shot.delivery, controls.delivery)
+    } else if (shot.delivery || pin.delivery) {
+      changes.push(
+        (pin.delivery?.club || 'Ball launch') + ' → ' + (shot.delivery?.club || 'Ball launch'),
+      )
+    } else compare(pin.input, shot.input, controls.launch)
+    compare(pin.input, shot.input, [...controls.conditions, ...controls.physics])
     $('comparison').textContent = changes.length
-      ? (diff > 0 ? '+' : '') +
-        diff.toFixed(1) +
-        ' yd carry · ' +
-        changes
-          .map((k) => {
-            const [label, u] = fields[k] || [k === 'engine' ? 'Engine' : 'Surface', '']
-            return label + ' ' + pin.input[k] + ' → ' + settings[k] + u
-          })
-          .join(' · ')
-      : 'Shot pinned. Change a setting to compare both paths.'
+      ? (diff > 0 ? '+' : '') + diff.toFixed(1) + ' yd carry · ' + changes.join(' · ')
+      : 'Shot pinned. Change a setting to compare both shots.'
   }
   $('pin').replaceChildren(icon(pin ? 'unpin' : 'pin'), pin ? 'Unpin' : 'Pin shot')
 }
@@ -255,7 +289,7 @@ function seek(n, full = false) {
   $('elapsed').textContent = clock(time)
   $('time').setAttribute('aria-valuetext', clock(time))
   $('readout').hidden = full
-  $('orbitHint').hidden = view !== '3D' || !full
+  $('orbitHint').hidden = inspect || view !== '3D' || !full
   if (!full) {
     const q = sample(shot.path, time)
     const stage =
@@ -268,7 +302,7 @@ function seek(n, full = false) {
       (q.z / foot).toFixed(1) +
       ' ft'
   }
-  scene.draw(full ? null : time)
+  if (!inspect) scene.draw(full ? null : time)
 }
 function update() {
   pause()
@@ -279,17 +313,31 @@ function update() {
       settings.axis === 0 &&
       Object.keys(clubs).find((club) => clubs[club].every((value, i) => value === values[i]))) ||
     'custom'
+  if (clubMode) showStrike(delivery, pin)
   try {
-    shot = simulate(settings)
+    shot = clubMode ? impactShot(settings, delivery) : simulate(settings)
   } catch (error) {
     $('warning').hidden = false
     $('warning').textContent = error.message
-    $('display').inert = true
+    shot = null
+    if (clubMode) {
+      setView('Impact')
+      drawImpact(delivery, null, pin)
+      $('quickResult').textContent = error.message
+    }
     $('metrics').replaceChildren()
-    $('display').style.opacity = '.25'
+    $('comparison').hidden = true
+    $('reference').hidden = !pin
+    $('display').inert = !clubMode
+    $('display').style.opacity = clubMode ? '' : '.25'
+    for (const el of $('views').children) el.disabled = true
+    $('expand').disabled = !document.body.classList.contains('expanded')
     for (const id of ['launchShot', 'pin', 'export']) $(id).disabled = true
     return
   }
+  for (const el of $('views').children) el.disabled = false
+  $('expand').disabled = false
+  if (clubMode) drawImpact(delivery, shot, pin)
   $('display').inert = false
   $('display').style.opacity = ''
   $('warning').hidden = true
@@ -299,7 +347,7 @@ function update() {
   results()
   $('time').max = shot.end.t
   $('duration').textContent = clock(shot.end.t)
-  scene.show(shot, pin)
+  if (!inspect) scene.show(shot, pin)
   seek(0, true)
 }
 function animate(now) {
@@ -310,6 +358,8 @@ function animate(now) {
   else frame = requestAnimationFrame(animate)
 }
 function play(fromStart) {
+  if (!shot) return
+  if (inspect) setView(view)
   if (playing && !fromStart) {
     pause()
     return
@@ -337,6 +387,8 @@ $('pin').onclick = () => {
 }
 $('reset').onclick = () => {
   Object.assign(settings, initial)
+  Object.assign(delivery, example)
+  $('profile').selectedIndex = 0
   $('club').selectedIndex = 0
   scene.reset()
   update()
@@ -348,13 +400,57 @@ for (const el of $('tabs').children)
       $(item.dataset.panel).hidden = item !== el
     }
   }
-for (const el of $('views').children)
-  el.onclick = () => {
-    for (const item of $('views').children) item.setAttribute('aria-pressed', item === el)
-    view = el.dataset.view
+function setView(next) {
+  const wasInspecting = inspect
+  inspect = next === 'Impact'
+  for (const item of $('views').children)
+    item.setAttribute('aria-pressed', item.dataset.view === next)
+  $('analysis').hidden = !inspect
+  $('transport').hidden = $('home').hidden = $('windinfo').hidden = inspect
+  $('range').style.visibility = inspect ? 'hidden' : ''
+  if (inspect) {
+    pause()
+    if (shot) seek(0, true)
+    $('readout').hidden = $('orbitHint').hidden = true
+  } else {
+    view = next
+    if (wasInspecting && shot) scene.show(shot, pin)
     scene.view(view)
     $('orbitHint').hidden = view !== '3D' || !preview
+    $('readout').hidden = preview
   }
+}
+for (const el of $('views').children) el.onclick = () => setView(el.dataset.view)
+
+function selectMode(impact) {
+  clubMode = impact
+  document.body.classList.toggle('impact', impact)
+  $('manualMode').setAttribute('aria-pressed', !impact)
+  $('clubMode').setAttribute('aria-pressed', impact)
+  $('impactView').hidden = $('launchData').hidden = !impact
+  $('setupTitle').lastChild.textContent = impact ? 'Club setup' : 'Shot setup'
+  $('dataTitle').textContent = impact ? 'Estimated flight' : 'Flight data'
+  const clubTab = document.querySelector('[data-panel=delivery]')
+  const ballTab = document.querySelector('[data-panel=launch]')
+  clubTab.hidden = !impact
+  ballTab.hidden = impact
+  const first = impact ? clubTab : ballTab
+  first.click()
+  setView(impact ? 'Impact' : view)
+  update()
+}
+$('manualMode').onclick = () => {
+  if (clubMode) location.hash = 'launch'
+}
+$('clubMode').onclick = () => {
+  if (!clubMode) location.hash = 'impact'
+  else setView('Impact')
+}
+$('seeImpact').onclick = () => {
+  setView('Impact')
+  $('display').scrollIntoView({ block: 'start' })
+}
+window.onhashchange = () => selectMode(location.hash === '#impact')
 $('home').onclick = () => {
   scene.reset()
   $('orbitHint').hidden = view !== '3D' || !preview
@@ -394,4 +490,4 @@ $('export').onclick = () => {
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 1000)
 }
-update()
+selectMode(location.hash === '#impact')

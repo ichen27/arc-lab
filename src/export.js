@@ -1,6 +1,22 @@
 import { initial } from './physics.js'
 export function csv(current, pinned) {
   const keys = Object.keys(initial)
+  const delivery =
+    current.delivery || pinned?.delivery
+      ? {
+          club: 'club',
+          clubSpeed: 'club_speed_mph',
+          dynamicLoft: 'dynamic_loft_deg',
+          attack: 'attack_deg',
+          face: 'face_deg',
+          path: 'club_path_deg',
+          side: 'toe_mm',
+          height: 'high_mm',
+          faceToPath: 'face_to_path_deg',
+          spinLoft: 'spin_loft_deg',
+          smash: 'smash_factor',
+        }
+      : {}
   const rows = [
     [
       'shot',
@@ -26,6 +42,7 @@ export function csv(current, pinned) {
             decay: 'spin_decay_pct_per_s',
           })[k] || k,
       ),
+      ...Object.values(delivery),
     ],
   ]
   for (const [label, shot] of [
@@ -33,7 +50,10 @@ export function csv(current, pinned) {
     ['pinned', pinned],
   ]) {
     if (!shot) continue
-    const inputs = keys.map((k) => shot.input[k])
+    const inputs = [
+      ...keys.map((k) => shot.input[k]),
+      ...Object.keys(delivery).map((k) => shot.delivery?.[k] ?? ''),
+    ]
     for (const q of shot.path) {
       const phase =
         q === shot.first ? 'landing' : q.t < shot.hang ? 'flight' : q.z > 0 ? 'bounce' : 'ground'

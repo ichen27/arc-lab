@@ -1,3 +1,4 @@
+import { strike, profiles, stock, contact } from '../src/impact.js'
 import { simulate, initial } from '../src/physics.js'
 import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
@@ -10,9 +11,37 @@ const load = (file) =>
     { encoding: 'utf8' },
   )
 const data = (source) => 'data:text/javascript;base64,' + Buffer.from(source).toString('base64')
-const { simulate: reference } = await import(
-  data(load('physics.js').replace('./scale.js', data(load('scale.js'))))
+const scale = data(load('scale.js'))
+const physics = data(load('physics.js').replace('./scale.js', scale))
+const { simulate: reference } = await import(physics)
+const { strike: originalStrike, profiles: originals } = await import(
+  data(load('range/impact.js').replace('../scale.js', scale).replace('../physics.js', physics))
 )
+const names = Object.keys(profiles),
+  originalNames = Object.keys(originals)
+assert.deepEqual(Object.values(profiles), Object.values(originals))
+let impactError = 0
+for (let i = 0; i < 520; i++) {
+  const j = i % names.length
+  const d = {
+    ...stock(names[j]),
+    clubSpeed: 40 + ((i * 37) % 75),
+    face: ((i * 3.73) % 20) - 10,
+    path: ((i * 1.53) % 16) - 8,
+    attack: ((i * 2.8) % 14) - 8,
+    ...contact(((i * 23) % 64) - 32, ((i * 13) % 34) - 17),
+  }
+  const expected = originalStrike({
+    ...d,
+    club: originalNames[j],
+    speed: d.clubSpeed,
+    loft: d.dynamicLoft,
+  })
+  for (const [key, val] of Object.entries(strike(d)))
+    impactError = Math.max(impactError, Math.abs(val - expected[key]))
+}
+console.log('Maximum absolute difference across 520 strikes', impactError)
+assert.ok(impactError < 1e-7)
 const course = { height: () => 0, surface: () => 'fairway' }
 let max = { carry: 0, total: 0, hang: 0, peak: 0, offline: 0 }
 let samples = []

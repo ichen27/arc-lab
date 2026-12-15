@@ -6,8 +6,10 @@ export const yard = 0.9144,
   foot = 0.3048,
   mph = 0.44704,
   rad = Math.PI / 180
-const R = 0.021335,
-  M = 0.04593,
+export const ballRadius = 0.021335,
+  ballMass = 0.04593
+const R = ballRadius,
+  M = ballMass,
   K = (0.5 * 1.184 * Math.PI * R * R) / M
 export const clubs = {
   Driver: [158, 12, 2650],
