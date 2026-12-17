@@ -21,23 +21,70 @@ function labelPoint(route, hole) {
 }
 
 export function createExplorer(unity, onExit) {
-  const data = globalThis.ARC_PEBBLE
+  let data = globalThis.ARC_PEBBLE
   const camera = new CourseCamera(data)
   const dialog = $('pebble'),
     fly = $('fly'),
     chart = $('coastMap')
   const picker = $('holeNumber')
-  chart.style.backgroundImage = 'url(' + globalThis.ARC_UNITY + '/pebble.png)'
+  const selector = $('courseMap')
+  if (!globalThis.ARC_PRACTICE) {
+    selector.disabled = true
+    selector.querySelectorAll('option:not([value=pebble])').forEach((option) => option.remove())
+  }
   const presets = [...dialog.querySelectorAll('[data-coast]')]
-  const labels = data.holes.map(({ route }, i) => {
-    picker.add(new Option('Hole ' + (i + 1), String(i + 1)))
-    const button = document.createElement('button')
-    button.textContent = i + 1
-    button.setAttribute('aria-label', 'View hole ' + (i + 1))
-    button.onclick = () => jump('Aerial', i + 1)
-    $('holeLabels').append(button)
-    return { button, point: labelPoint(route, i + 1) }
-  })
+  let labels = []
+  function setMap(scene, hole, overview) {
+    stop()
+    data = scene === 'pebble' ? globalThis.ARC_PEBBLE : globalThis.ARC_PRACTICE[scene]
+    camera.setMap(data, scene, hole, overview)
+    selector.value = scene
+    const name = selector.selectedOptions[0].textContent
+    const practice = camera.practice
+    const subject = practice ? (scene === 'range' ? 'green' : 'target') : 'hole'
+    dialog.dataset.scene = scene
+    dialog.setAttribute('aria-label', 'Explore ' + name)
+    $('loadLabel').textContent = 'Loading ' + name
+    $('mapLocation').textContent = practice ? 'Cypress Cove' : 'Monterey Peninsula'
+    $('overviewName').textContent = practice ? 'Map' : 'All 18'
+    dialog.querySelector('.credit').hidden = practice
+    $('mapFrame')
+      .querySelector('svg')
+      .setAttribute('viewBox', '0 0 ' + data.width + ' ' + data.height)
+    chart.style.backgroundImage = 'url(' + globalThis.ARC_UNITY + '/' + scene + '.png)'
+    chart.style.aspectRatio = data.width + ' / ' + data.height
+    picker.setAttribute('aria-label', practice ? 'Distance to ' + subject : 'Hole')
+    $('previousHole').setAttribute('aria-label', 'Previous ' + subject)
+    $('nextHole').setAttribute('aria-label', 'Next ' + subject)
+    picker.replaceChildren()
+    $('holeLabels').replaceChildren()
+    labels = data.holes.map(({ route, yards }, i) => {
+      const n = i + 1
+      picker.add(new Option(practice ? yards + ' yd' : 'Hole ' + n, String(n)))
+      const button = document.createElement('button')
+      button.textContent = practice ? yards : n
+      button.setAttribute(
+        'aria-label',
+        practice ? 'View ' + yards + ' yard ' + subject : 'View hole ' + n,
+      )
+      button.onclick = () => jump('Aerial', n)
+      $('holeLabels').append(button)
+      return { button, point: practice ? route.at(-1) : labelPoint(route, n), n }
+    })
+    focus()
+    draw()
+  }
+  selector.onchange = () => {
+    setMap(selector.value, undefined, camera.overhead)
+    updateLink()
+  }
+  function updateLink() {
+    history.replaceState(
+      null,
+      '',
+      '#' + camera.scene + '/' + (camera.overhead ? 'map' : camera.frame.hole),
+    )
+  }
   let mapVisible = true
   function drawChart() {
     const size = chart.clientWidth
@@ -92,34 +139,45 @@ export function createExplorer(unity, onExit) {
     const yards = [500, 200, 100, 50, 20, 10, 5, 2, 1].find((n) => n * perYard <= 110) ?? 1
     $('mapScale').style.width = yards * perYard + 'px'
     $('mapScale').textContent = yards + ' yd'
-    for (const { button, point } of labels) {
+    for (const { button, point, n } of labels) {
       const { x, y } = camera.project(point)
+      // On short screens stagger the two flanking rows. A leader stays
+      // anchored to each actual flag, even during a pinch or pan.
+      const side =
+        camera.scene === 'pins' && perYard < 1.1 ? Math.sign(point.x - data.width / 2) : 0
+      button.classList.toggle('leftTag', side < 0)
+      button.classList.toggle('rightTag', side > 0)
       button.style.left = x + 'px'
       button.style.top = y + 'px'
       button.hidden = x < 0 || x > camera.w || y < 0 || y > camera.h
-      button.setAttribute('aria-pressed', button.textContent === String(camera.frame.hole))
+      button.setAttribute('aria-pressed', n === camera.frame.hole)
     }
   }
   function draw() {
     if (!dialog.open) return
     const p = camera.frame
-    const ready = unity.course(p)
+    const ready = unity.course(camera.practice ? { ...p, map: camera.scene } : p)
     const { par, yards } = data.holes[p.hole - 1]
     picker.value = String(p.hole)
-    $('holeInfo').textContent = 'Par ' + par + ' · ' + yards + ' yd'
+    $('holeInfo').textContent = camera.practice
+      ? (camera.scene === 'range' ? 'Green ' : 'Target ') + p.hole + ' of ' + data.holes.length
+      : 'Par ' + par + ' · ' + yards + ' yd'
     $('altitude').textContent = Math.round(p.height / 0.3048).toLocaleString('en-US') + ' ft'
     const yaw = Math.round(p.yaw) % 360
     $('courseBearing').textContent =
       ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(yaw / 45) % 8] + ' ' + yaw + '°'
     $('north').firstElementChild.style.transform = 'rotate(' + (yaw - 45) + 'deg)'
     $('inset').hidden = !mapVisible || camera.overhead
+    dialog.querySelector('.coastPad').hidden = camera.practice && camera.overhead
     $('showMap').hidden = camera.overhead
     $('north').disabled = camera.overhead
     $('altitude').hidden = camera.overhead
     $('mapScale').hidden = !camera.overhead
     $('mapFrame').hidden = $('holeLabels').hidden = !camera.overhead || !ready
     $('flyHelp').textContent = camera.overhead
-      ? 'Choose a hole or click the map · Drag to pan · Scroll to zoom'
+      ? camera.practice
+        ? 'Choose a distance in yards or click the map · Drag to pan · Scroll to zoom'
+        : 'Choose a hole or click the map · Drag to pan · Scroll to zoom'
       : 'Drag to look · Scroll to fly · WASD move · Q/E height · Shift faster'
     for (const button of presets)
       button.setAttribute('aria-pressed', camera.preset === button.dataset.coast)
@@ -148,14 +206,16 @@ export function createExplorer(unity, onExit) {
   function jump(preset, hole) {
     stop()
     camera.jump(preset, hole)
+    updateLink()
     focus()
     draw()
   }
   for (const button of presets) button.onclick = () => jump(button.dataset.coast)
   const select = (hole) => jump(camera.preset && !camera.overhead ? camera.preset : 'Aerial', hole)
   picker.onchange = () => select(Number(picker.value))
-  $('previousHole').onclick = () => select(((camera.frame.hole + 16) % 18) + 1)
-  $('nextHole').onclick = () => select((camera.frame.hole % 18) + 1)
+  $('previousHole').onclick = () =>
+    select(camera.frame.hole === 1 ? data.holes.length : camera.frame.hole - 1)
+  $('nextHole').onclick = () => select((camera.frame.hole % data.holes.length) + 1)
   $('showMap').onclick = () => {
     mapVisible = !mapVisible
     $('showMap').setAttribute('aria-pressed', mapVisible)
@@ -173,6 +233,7 @@ export function createExplorer(unity, onExit) {
       x: (e.offsetX * data.width) / chart.clientWidth,
       y: (e.offsetY * data.height) / chart.clientHeight,
     })
+    updateLink()
     focus()
     draw()
   }
@@ -186,6 +247,7 @@ export function createExplorer(unity, onExit) {
     const point = camera.unproject(e.offsetX, e.offsetY)
     if (point.x < 0 || point.x > data.width || point.y < 0 || point.y > data.height) return
     camera.locate(point)
+    updateLink()
     draw()
   })
   // Reuse the live WebGL context. Restore the exact DOM positions on exit,
@@ -211,17 +273,16 @@ export function createExplorer(unity, onExit) {
   return {
     close,
     draw,
-    open(hole, overview) {
+    open(scene, hole, overview) {
       if (!dialog.open) {
         elements.forEach((el, i) => {
           el.before(slots[i])
           $('pebbleStage').append(el)
         })
-        $('loadLabel').textContent = 'Loading Pebble Beach'
         dialog.showModal()
       }
       camera.resize(fly.clientWidth, fly.clientHeight)
-      jump(overview ? 'Overview' : 'Aerial', hole)
+      setMap(scene, hole, overview)
     },
   }
 }

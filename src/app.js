@@ -772,13 +772,46 @@ $('seeImpact').onclick = () => {
   setView('Impact')
   $('display').scrollIntoView({ block: 'start' })
 }
-const courseLink = /^#pebble(?:\/(map|[1-9]|1[0-8]))?$/
+const courseLink = /^#(pebble|range|pins)(?:\/(map|[1-9]|1[0-8]))?$/
 let previousHash
-$('explore').hidden = !globalThis.ARC_PEBBLE
-$('explore').onclick = () => {
+const explore = $('explore')
+const mapMenu = $('mapMenu')
+explore.hidden = !globalThis.ARC_PEBBLE
+function openMap(hash) {
   previousHash = location.hash
-  history.replaceState(null, '', '#pebble')
+  history.replaceState(null, '', hash)
   route()
+}
+if (globalThis.ARC_PRACTICE && mapMenu.showPopover) {
+  explore.setAttribute('popovertarget', 'mapMenu')
+  function positionMenu() {
+    const bounds = explore.getBoundingClientRect()
+    mapMenu.style.left =
+      Math.max(8, Math.min(bounds.left, innerWidth - mapMenu.offsetWidth - 8)) + 'px'
+    mapMenu.style.top = bounds.bottom + 7 + 'px'
+  }
+  mapMenu.ontoggle = () => {
+    if (mapMenu.matches(':popover-open')) positionMenu()
+  }
+  window.addEventListener('resize', () => {
+    if (mapMenu.matches(':popover-open')) positionMenu()
+  })
+  for (const link of mapMenu.querySelectorAll('a'))
+    link.onclick = (event) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+      event.preventDefault()
+      mapMenu.hidePopover()
+      openMap(link.hash)
+    }
+} else {
+  // Keep one-click access with older players and browsers.
+  mapMenu.hidden = true
+  if (!globalThis.ARC_PRACTICE) {
+    explore.title = 'Explore Pebble Beach'
+    explore.setAttribute('aria-label', explore.title)
+    explore.querySelector('span').textContent = 'Pebble Beach'
+  }
+  explore.onclick = () => openMap('#pebble')
 }
 function returnFromCourse() {
   if (courseLink.test(location.hash)) {
@@ -790,15 +823,22 @@ function returnFromCourse() {
 async function route() {
   const hash = location.hash
   const course = hash.match(courseLink)
-  if (course && globalThis.ARC_PEBBLE) {
-    ensureStudio()?.explore(Number(course[1]) || 7, course[1] === 'map', returnFromCourse)
+  const map = course?.[1]
+  const data = map === 'pebble' ? globalThis.ARC_PEBBLE : globalThis.ARC_PRACTICE?.[map]
+  if (course && data) {
+    const number = Number(course[2])
+    const target = number <= data.holes.length ? number : undefined
+    ensureStudio()?.explore(map, target, course[2] === 'map', returnFromCourse)
     return
   }
   studio?.leaveCourse()
   if (course) {
     selectMode(false)
     $('studioError').hidden = false
-    $('studioError').textContent = 'Exploring Pebble Beach requires the Unity v4 player.'
+    $('studioError').textContent =
+      map === 'pebble'
+        ? 'Exploring Pebble Beach requires the Unity v4 player.'
+        : 'Exploring practice maps requires the Dimple v5 player.'
     return
   }
   if (hash === '#engine' && globalThis.DimpleEngine) {

@@ -135,3 +135,95 @@ test('Looking around never changes the hole. Flying low into the next fairway do
   camera.dolly(-0.3)
   near(camera.frame.height, floor)
 })
+
+function field(count) {
+  // Fan the routes out from one mat. All pins use a common metre grid.
+  return {
+    width: 182.88,
+    height: 329.184,
+    holes: Array.from({ length: count }, (_, i) => ({
+      yards: 50 + 25 * i,
+      route: [
+        { x: 91.44, y: 310.896 },
+        { x: i % 2 ? 129 : 66, y: 265 - 24 * i },
+      ],
+    })),
+  }
+}
+
+test('Practice maps use independent targets and restore the Pebble Beach camera', () => {
+  const camera = new CourseCamera(map)
+  for (const [scene, count, initial] of [
+    ['range', 5, 3],
+    ['pins', 10, 5],
+  ]) {
+    const data = field(count)
+    camera.setMap(data, scene)
+    assert.equal(camera.frame.hole, initial)
+    assert.equal(camera.preset, 'Aerial')
+    for (let i = 1; i <= count; i++) {
+      const [tee, pin] = data.holes[i - 1].route
+      for (const preset of ['Tee', 'Aerial', 'Green']) {
+        camera.jump(preset, i)
+        const { hole, east, south, yaw, pitch, height } = camera.frame
+        assert.equal(hole, i)
+        assert.ok(east >= 0 && south >= 0 && east <= data.width && south <= data.height)
+        assert.ok(pitch < 0 && height >= 1.7)
+        if (preset === 'Tee') near(Math.hypot(east - tee.x, south - tee.y), 5.8)
+        if (preset !== 'Aerial')
+          near(
+            Math.atan2(pin.x - east, south - pin.y),
+            ((yaw > 180 ? yaw - 360 : yaw) * Math.PI) / 180,
+          )
+      }
+    }
+  }
+  camera.setMap(map, 'pebble')
+  assert.equal(camera.practice, false)
+  assert.equal(camera.frame.hole, 7)
+  camera.jump('Tee', 18)
+  near(camera.frame.south, 1800)
+})
+
+test('Practice overview fits all flags in portrait and landscape at equal scale on both axes', () => {
+  const data = field(10)
+  const camera = new CourseCamera(data, 'pins')
+  camera.jump('Overview')
+  for (const [w, h] of [
+    [1440, 900],
+    [390, 844],
+    [844, 390],
+    [320, 640],
+  ]) {
+    camera.resize(w, h)
+    const a = camera.project({ x: 0, y: 0 })
+    const b = camera.project({ x: data.width, y: data.height })
+    const margin = h <= 530 ? 70 : 115
+    assert.ok(a.x >= 0 && b.x <= w && a.y >= margin && b.y <= h - margin)
+    near((b.x - a.x) / data.width, (b.y - a.y) / data.height)
+    for (const { route } of data.holes) {
+      const marker = camera.project(route[1])
+      const pin = camera.unproject(marker.x, marker.y)
+      near(pin.x, route[1].x)
+      near(pin.y, route[1].y)
+    }
+  }
+})
+
+test('Flying near a shared tee keeps the target. Clicking a different green selects its flag', () => {
+  const data = field(10)
+  const camera = new CourseCamera(data, 'pins')
+  camera.jump('Tee', 9)
+  camera.move(1, 0, 0, 3)
+  assert.equal(camera.frame.hole, 9)
+  camera.locate(data.holes[0].route[0])
+  assert.equal(camera.frame.hole, 9)
+  camera.jump('Overview')
+  const flag = data.holes[1].route[1]
+  camera.locate(flag)
+  assert.equal(camera.frame.hole, 2)
+  near(camera.frame.east, flag.x)
+  near(camera.frame.south, flag.y)
+  camera.move(-1, -1, 1, 1e6)
+  assert.equal(camera.frame.height, 1.7)
+})

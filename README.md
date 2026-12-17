@@ -18,9 +18,17 @@ Save [arc-lab.html](examples/arc-lab.html) with GitHub’s Download raw file but
 
 [View a seven iron at address](https://github.com/ichen27/golf-launch-monitor-ios/blob/main/examples/range/unity/arc-address.png) · [Compare the two ball paths](https://github.com/ichen27/golf-launch-monitor-ios/blob/main/examples/range/unity/arc-flight.png)
 
-### Explore Pebble Beach
+### Explore Dimple’s maps
 
-With the [Dimple v4 web player](docs/unity.md#explore-pebble-beach), select **Pebble Beach** in the toolbar. **All 18** opens the full course. Pick a number or click anywhere on the map. Switch between **Tee**, **Aerial** and **Green**, or fly between holes. Drag to look, scroll to fly, use WASD to move and Q/E to change height. Escape returns to the paused shot. Course exploration leaves scoring and physics untouched.
+With the [Dimple v5 web player](docs/unity.md#run-locally), open **Explore maps**. Switch locations using the map name in the upper left.
+
+| Map | What to explore | Local link |
+| --- | --- | --- |
+| Pebble Beach | All 18 holes and the surrounding coast | [All 18](http://127.0.0.1:8962/#pebble/map) |
+| Range | Five practice greens at 52, 102, 151, 226 and 307 yards | [Range map](http://127.0.0.1:8962/#range/map) |
+| Closest to the Pin | Ten targets from 50 to 300 yards | [Target map](http://127.0.0.1:8962/#pins/map) |
+
+Select **Map** or **All 18** and click a distance, hole number or any point on the terrain. Switch between **Tee**, **Aerial** and **Green**. Drag to look, scroll to fly, use WASD to move and Q/E to change height. Escape returns to the paused shot. Exploration leaves scoring and physics untouched.
 
 [Seventh hole](https://github.com/ichen27/golf-launch-monitor-ios/blob/main/examples/pebble/unity/arc-course.png) · [Course overview](https://github.com/ichen27/golf-launch-monitor-ios/blob/main/examples/pebble/unity/arc-map.png)
 

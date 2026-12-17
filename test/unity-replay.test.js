@@ -330,6 +330,11 @@ test('Course and replay share a player and send separate camera and shot message
   await setImmediate()
   assert.ok(view.course(camera))
   assert.deepEqual(messages.pop(), ['ArcReplay', 'ShowCourse', JSON.stringify(camera)])
+  for (const map of ['range', 'pins']) {
+    const target = { ...camera, map, hole: 3, east: 90, south: 250 }
+    assert.ok(view.course(target))
+    assert.deepEqual(messages.pop(), ['ArcReplay', 'ShowCourse', JSON.stringify(target)])
+  }
   assert.ok(view.draw(() => ({ t: 2 })))
   assert.deepEqual(messages.pop(), ['ArcReplay', 'ShowFrame', '{"t":2}'])
   view.visible(false)

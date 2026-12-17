@@ -18,10 +18,16 @@ function distanceToRoute({ x, y }, route) {
 
 export class CourseCamera {
   mode = 'Free'
-  constructor(map) {
-    this.map = map
+  constructor(map, scene = 'pebble') {
     this.resize(1280, 800)
-    this.jump('Aerial', 7)
+    this.setMap(map, scene)
+  }
+  setMap(map, scene, hole, overview = false) {
+    this.map = map
+    this.scene = scene
+    this.practice = scene !== 'pebble'
+    const initial = { pebble: 7, range: 3, pins: 5 }[scene]
+    this.jump(overview ? 'Overview' : 'Aerial', hole ?? initial)
   }
   get route() {
     return this.map.holes[this.frame.hole - 1].route
@@ -34,6 +40,16 @@ export class CourseCamera {
     return Math.min(5000, this.span / (2 * Math.tan((this.frame.fov * rad) / 2)))
   }
   get span() {
+    // The long practice layouts need clearance below the map picker and
+    // above the camera controls, especially when the phone is horizontal.
+    if (this.practice) {
+      const padding = this.h <= 530 ? 72 : 118
+      const usable = Math.max(this.h * 0.5, this.h - 2 * padding)
+      return Math.max(
+        (this.map.height * this.h) / usable,
+        (1.06 * this.map.width * this.h) / this.w,
+      )
+    }
     return 1.06 * Math.max(this.map.height, (this.map.width * this.h) / this.w)
   }
   get scale() {
@@ -74,12 +90,16 @@ export class CourseCamera {
       : aerial
         ? heading(tee, pin) + 16
         : heading(tee, route[1])
+    const fraction = this.practice ? 0.58 : 0.42
     const target = green
       ? pin
       : aerial
-        ? { x: tee.x + (pin.x - tee.x) * 0.42, y: tee.y + (pin.y - tee.y) * 0.42 }
+        ? { x: tee.x + (pin.x - tee.x) * fraction, y: tee.y + (pin.y - tee.y) * fraction }
         : tee
-    const distance = green ? 24 : aerial ? Math.max(95, length * 0.82) : 5.8
+    // All practice routes start on the same mat, just 20 yards from
+    // the edge. Frame each green from inside the range.
+    const aerialDistance = this.practice ? Math.max(34, length * 0.48) : Math.max(95, length * 0.82)
+    const distance = green ? (this.practice ? 19 : 24) : aerial ? aerialDistance : 5.8
     this.frame = {
       hole,
       east: target.x - Math.sin(yaw * rad) * distance,
@@ -98,25 +118,33 @@ export class CourseCamera {
     p.south = clamp(p.south, 0, this.map.height)
     p.yaw = ((p.yaw % 360) + 360) % 360
     if (travel && !this.overhead && p.height < 55)
-      p.hole = this.nearest({ x: p.east, y: p.south }, 35, 35)
+      p.hole = this.practice
+        ? this.nearest({ x: p.east, y: p.south }, 4, 18)
+        : this.nearest({ x: p.east, y: p.south }, 35, 35)
   }
   // Select the detailed mesh by proximity to the entire route. A margin
   // prevents repeated rebuilds while flying along the edge between two holes.
   nearest(point, margin = 0, radius = Infinity) {
-    const distances = this.map.holes.map((h) => distanceToRoute(point, h.route))
+    // Practice routes share one tee. Use flag distances there so crossing
+    // another target line doesn't change the selected green.
+    const distances = this.map.holes.map(({ route }) => {
+      if (!this.practice) return distanceToRoute(point, route)
+      const pin = route.at(-1)
+      return Math.hypot(point.x - pin.x, point.y - pin.y)
+    })
     const best = Math.min(...distances)
     return best > radius || distances[this.frame.hole - 1] <= best + margin
       ? this.frame.hole
       : distances.indexOf(best) + 1
   }
   locate({ x, y }) {
-    const hole = this.nearest({ x, y })
+    const hole = this.nearest({ x, y }, 0, this.practice ? 28 : Infinity)
     this.preset = null
     this.frame = {
       hole,
       east: x,
       south: y,
-      height: 95,
+      height: this.practice ? 36 : 95,
       yaw: this.overhead
         ? heading(this.map.holes[hole - 1].route[0], this.map.holes[hole - 1].route.at(-1))
         : this.frame.yaw,

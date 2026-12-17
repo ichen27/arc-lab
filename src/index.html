@@ -22,11 +22,18 @@
             id="explore"
             class="outline"
             hidden
-            title="Explore Pebble Beach"
-            aria-label="Explore Pebble Beach"
+            title="Explore maps"
+            aria-label="Explore maps"
           >
-            <i data-icon="map"></i><span>Pebble Beach</span>
+            <i data-icon="map"></i><span>Explore maps</span>
           </button>
+          <nav id="mapMenu" popover aria-label="Explore maps">
+            <a href="#pebble"><i data-icon="map"></i>Pebble Beach<small>18 holes</small></a>
+            <a href="#range"><i data-icon="flag"></i>Range<small>5 greens</small></a>
+            <a href="#pins"
+              ><i data-icon="target"></i>Closest to the Pin<small>10 targets</small></a
+            >
+          </nav>
           <button id="tests" class="outline" aria-label="Test library" title="Test library">
             <i data-icon="library"></i>Tests
           </button>
@@ -466,7 +473,7 @@
         id="fly"
         tabindex="0"
         role="application"
-        aria-label="Explore Pebble Beach. Drag to look around. Use WASD to move and Q and E to change height. Press Escape to return to the lab."
+        aria-label="Explore the map. Drag to look around. Use WASD to move and Q and E to change height. Press Escape to return to the lab."
       ></div>
       <div id="mapFrame" hidden aria-hidden="true">
         <svg viewBox="0 0 2300 2200" preserveAspectRatio="none">
@@ -478,7 +485,17 @@
         <button id="leaveCourse" title="Back to Arc Lab (Esc)" aria-label="Back to Arc Lab">
           <i data-icon="back"></i>
         </button>
-        <div class="coastTitle"><strong>Pebble Beach</strong><span>Monterey Peninsula</span></div>
+        <div class="coastTitle">
+          <label>
+            <select id="courseMap" aria-label="Map">
+              <option value="pebble">Pebble Beach</option>
+              <option value="range">Range</option>
+              <option value="pins">Closest to the Pin</option>
+            </select>
+            <i data-icon="chevron"></i>
+          </label>
+          <span id="mapLocation">Monterey Peninsula</span>
+        </div>
         <div class="holePicker">
           <button id="previousHole" aria-label="Previous hole"><i data-icon="left"></i></button>
           <label
@@ -520,7 +537,9 @@
           <button data-coast="Tee"><i data-icon="location"></i>Tee</button>
           <button data-coast="Aerial"><i data-icon="plane"></i>Aerial</button>
           <button data-coast="Green"><i data-icon="flag"></i>Green</button>
-          <button data-coast="Overview"><i data-icon="map"></i>All 18</button>
+          <button data-coast="Overview">
+            <i data-icon="map"></i><span id="overviewName">All 18</span>
+          </button>
         </div>
         <span id="flyHelp"></span>
       </div>
