@@ -62,7 +62,7 @@ test('Unity is optional and versioned. Only the four release files are served', 
   assert.equal((await fetch(next + base + '/range.wasm')).status, 404)
 })
 
-test('Only a complete chart and sanitized 18-hole navigation enable the explorer', async (t) => {
+function explorerFixture(t) {
   const dir = mkdtempSync(join(tmpdir(), 'pebble-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   for (const name of ['loader.js', 'framework.js', 'data', 'wasm'])
@@ -81,10 +81,7 @@ test('Only a complete chart and sanitized 18-hole navigation enable the explorer
     })),
   }
   const marker = join(dir, 'pebble-v1')
-  writeFileSync(marker, JSON.stringify(course))
-  assert.throws(() => createApp(undefined, dir), /pebble.png/)
   const chart = Buffer.from('89504e470d0a1a0a0000000d494844520000047e0000044c', 'hex')
-  writeFileSync(join(dir, 'pebble.png'), chart)
   async function mount() {
     const app = createApp(undefined, dir).listen(0, '127.0.0.1')
     t.after(() => app.close())
@@ -93,10 +90,20 @@ test('Only a complete chart and sanitized 18-hole navigation enable the explorer
     const html = await (await fetch(origin)).text()
     return origin + html.match(/(\/unity\/[0-9a-f]{24})\/config\.js/)[1]
   }
+  return { dir, course, marker, chart, mount }
+}
+
+test('Only a complete chart and sanitized 18-hole navigation enable the explorer', async (t) => {
+  const { dir, course, marker, chart, mount } = explorerFixture(t)
+  writeFileSync(marker, JSON.stringify(course))
+  assert.throws(() => createApp(undefined, dir), /pebble.png/)
+  writeFileSync(join(dir, 'pebble.png'), chart)
   const base = await mount()
   const config = await (await fetch(base + '/config.js')).text()
   assert.match(config, /ARC_PEBBLE = \{"width":2300/)
   assert.doesNotMatch(config, /unrelated/)
+  assert.match(config, /ARC_PRACTICE = null;/)
+  assert.equal((await fetch(base + '/range.png')).status, 404)
   assert.equal((await fetch(base + '/pebble-v1')).status, 404)
   const png = await fetch(base + '/pebble.png')
   assert.equal(png.headers.get('content-type'), 'image/png')
@@ -110,4 +117,88 @@ test('Only a complete chart and sanitized 18-hole navigation enable the explorer
   course.holes.pop()
   writeFileSync(marker, JSON.stringify(course))
   assert.throws(() => createApp(undefined, dir), /Invalid Pebble Beach map/)
+})
+
+function field(count) {
+  return {
+    width: 182.880005,
+    height: 329.18399,
+    holes: Array.from({ length: count }, (_, i) => ({
+      yards: 52 + i,
+      route: [
+        { x: 91.44, y: 310.896 },
+        { x: 73.152 + i, y: 267.0048 },
+      ],
+    })),
+  }
+}
+
+test('Both practice charts and only the validated navigation are served and versioned', async (t) => {
+  const { dir, course, marker, chart, mount } = explorerFixture(t)
+  writeFileSync(marker, JSON.stringify(course))
+  writeFileSync(join(dir, 'pebble.png'), chart)
+  const png = Buffer.from('89504e470d0a1a0a0000000d4948445200000190000002d0', 'hex')
+  for (const name of ['range.png', 'pins.png']) writeFileSync(join(dir, name), png)
+  const previous = await mount()
+  assert.equal((await fetch(previous + '/pins.png')).status, 404)
+  const data = { range: field(5), pins: field(10) }
+  const untrusted = structuredClone(data)
+  untrusted.private = 'unrelated'
+  untrusted.range.holes[0].par = 3
+  untrusted.pins.holes[1].route[0].note = 'unrelated'
+  writeFileSync(join(dir, 'practice-v1'), JSON.stringify(untrusted))
+  const base = await mount()
+  const config = await (await fetch(base + '/config.js')).text()
+  assert.deepEqual(JSON.parse(config.match(/ARC_PRACTICE = (.*?);globalThis.ARC_PEBBLE/)[1]), data)
+  assert.doesNotMatch(config, /unrelated/)
+  assert.equal((await fetch(base + '/practice-v1')).status, 404)
+  let path = new URL(base).pathname
+  assert.notEqual(path, new URL(previous).pathname)
+  for (const name of ['range.png', 'pins.png']) {
+    const res = await fetch(base + '/' + name)
+    assert.equal(res.headers.get('content-type'), 'image/png')
+    assert.deepEqual(Buffer.from(await res.arrayBuffer()), png)
+    writeFileSync(join(dir, name), Buffer.concat([png, Buffer.from('updated')]))
+    const next = new URL(await mount()).pathname
+    assert.notEqual(next, path)
+    path = next
+  }
+  untrusted.pins.holes[0].yards++
+  writeFileSync(join(dir, 'practice-v1'), JSON.stringify(untrusted))
+  assert.notEqual(new URL(await mount()).pathname, path)
+})
+
+test('Practice requires Pebble Beach, both 400 × 720 charts and two-point target routes', (t) => {
+  const { dir, course, marker, chart } = explorerFixture(t)
+  const practice = join(dir, 'practice-v1')
+  const data = { range: field(5), pins: field(10) }
+  const start = () => createApp(undefined, dir)
+  writeFileSync(practice, JSON.stringify(data))
+  assert.throws(start, /requires pebble-v1/)
+  writeFileSync(marker, JSON.stringify(course))
+  writeFileSync(join(dir, 'pebble.png'), chart)
+  const png = Buffer.from('89504e470d0a1a0a0000000d4948445200000190000002d0', 'hex')
+  for (const name of ['range.png', 'pins.png']) {
+    assert.throws(start, { code: 'ENOENT' })
+    writeFileSync(join(dir, name), chart)
+    assert.throws(start, /Invalid Unity chart/)
+    writeFileSync(join(dir, name), png)
+  }
+  for (const corrupt of [
+    (d) => delete d.pins,
+    (d) => (d.range.width = '182.88'),
+    (d) => (d.pins.height = 329),
+    (d) => d.range.holes.pop(),
+    (d) => d.pins.holes.pop(),
+    (d) => (d.range.holes[0].yards = 0),
+    (d) => d.pins.holes[0].route.push({ x: 1, y: 2 }),
+    (d) => d.range.holes[1].route.pop(),
+    (d) => (d.range.holes[2].route[0].x = 184),
+    (d) => (d.pins.holes[3].route[1].y = null),
+  ]) {
+    const bad = structuredClone(data)
+    corrupt(bad)
+    writeFileSync(practice, JSON.stringify(bad))
+    assert.throws(start, /Invalid (range|pins)/, String(corrupt))
+  }
 })
