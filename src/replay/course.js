@@ -58,7 +58,7 @@ export class CourseCamera {
   resize(w, h) {
     this.w = w
     this.h = h
-    if (this.preset === 'Overview') this.jump('Overview')
+    if (this.preset === 'Overview' || this.preset === 'Aerial') this.jump(this.preset)
     else if (this.frame) this.limit()
   }
   jump(preset, hole = this.frame.hole) {
@@ -85,37 +85,50 @@ export class CourseCamera {
     const green = preset === 'Green',
       aerial = preset === 'Aerial'
     const length = Math.hypot(tee.x - pin.x, tee.y - pin.y)
-    const yaw = green
-      ? heading(route.at(-2), pin)
-      : aerial
-        ? heading(tee, pin) + 16
-        : heading(tee, route[1])
-    const fraction = this.practice ? 0.58 : 0.42
-    const target = green
-      ? pin
-      : aerial
-        ? { x: tee.x + (pin.x - tee.x) * fraction, y: tee.y + (pin.y - tee.y) * fraction }
-        : tee
-    // All practice routes start on the same mat, just 20 yards from
-    // the edge. Frame each green from inside the range.
-    const aerialDistance = this.practice ? Math.max(34, length * 0.48) : Math.max(95, length * 0.82)
+    // Back up along the final approach instead of looking across a
+    // dogleg from the first tee. Keep the selected flag in the centre
+    // of narrow views while revealing more of the coast on a wide screen.
+    const approach = heading(route.at(-2), pin)
+    const offset = clamp((this.w / this.h - 0.5) * 10, 0, 14)
+    const yaw = aerial ? approach + offset : green ? approach : heading(tee, route[1])
+    const target = green || aerial ? pin : tee
+    const aerialDistance = this.practice
+      ? clamp(length * 0.72, 40, 174)
+      : clamp(length * 0.67, 73, 224)
     const distance = green ? (this.practice ? 19 : 24) : aerial ? aerialDistance : 5.8
     this.frame = {
       hole,
       east: target.x - Math.sin(yaw * rad) * distance,
       south: target.y + Math.cos(yaw * rad) * distance,
-      height: green ? 7 : aerial ? distance * 0.64 : 2.25,
+      height: green ? 7 : aerial ? distance * 0.53 : 2.25,
       yaw,
-      pitch: green ? -14 : aerial ? -35 : -10,
+      pitch: green ? -14 : aerial ? -33 : -10,
       fov: aerial ? 60 : 51,
     }
     this.limit()
+    if (aerial) {
+      // A field edge can shorten the offset. Aim from the actual eye.
+      const eye = { x: this.frame.east, y: this.frame.south }
+      this.frame.yaw = (heading(eye, pin) + 360) % 360
+    }
   }
   limit(travel = false) {
     const p = this.frame
     p.height = clamp(p.height, this.overhead ? 30 : 1.7, this.ceiling)
-    p.east = clamp(p.east, 0, this.map.width)
-    p.south = clamp(p.south, 0, this.map.height)
+    if (this.overhead) {
+      // Leave a small gutter at the edge for dragging and pinch gestures.
+      // Beyond that, avoid panning the survey out of the viewport.
+      const pan = (value, size, pixels) => {
+        const half = pixels / (2 * this.scale)
+        const margin = Math.max(0, Math.min(half, size - half) - 16 / this.scale)
+        return clamp(value, margin, size - margin)
+      }
+      p.east = pan(p.east, this.map.width, this.w)
+      p.south = pan(p.south, this.map.height, this.h)
+    } else {
+      p.east = clamp(p.east, 0, this.map.width)
+      p.south = clamp(p.south, 0, this.map.height)
+    }
     p.yaw = ((p.yaw % 360) + 360) % 360
     if (travel && !this.overhead && p.height < 55)
       p.hole = this.practice

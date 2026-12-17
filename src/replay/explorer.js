@@ -1,5 +1,6 @@
 import { bindControls } from './camera.js'
 import { CourseCamera } from './course.js'
+import { blueTees, layup, pinReading } from './yardage.js'
 
 const $ = (id) => document.getElementById(id)
 
@@ -33,9 +34,72 @@ export function createExplorer(unity, onExit) {
     selector.querySelectorAll('option:not([value=pebble])').forEach((option) => option.remove())
   }
   const presets = [...dialog.querySelectorAll('[data-coast]')]
+  const marker = $('pinReading')
+  const pinGuide = $('pinGuide')
+  const ruler = $('measureMap')
   let labels = []
+  let projection
+  let showPin = true
+  let measuring = false
+  let waypoint
+  // Unity sends the viewport position of the flagstick in response to
+  // ShowCourse. Old players can still draw a course without this event.
+  $('unityCanvas').addEventListener('arc-pin-view', (event) => {
+    projection = event.detail
+  })
+  function drawPin() {
+    const reading = pinReading(camera.route, projection)
+    pinGuide.hidden = !reading || camera.overhead
+    marker.hidden = true
+    if (!reading) return
+    const { x, y, depth, pitch } = projection
+    // Keep manual flight continuous when leaving an elevation-aware preset.
+    if (camera.preset === 'Aerial') camera.frame.pitch = pitch
+    if (!showPin || camera.overhead || depth < 28 || Math.min(x, 1 - x) * camera.w < 105) return
+    const top = y * camera.h
+    const clear = camera.h <= 530 ? 110 : camera.w <= 730 ? 183 : 155
+    if (top < clear || top > camera.h - 75) return
+    marker.style.left = x * 100 + '%'
+    marker.style.top = y * 100 + '%'
+    marker.firstElementChild.textContent = 'Tee to pin · ' + reading.yards + ' yd'
+    const feet = reading.feet
+    marker.lastElementChild.textContent =
+      (feet > 0 ? '↑ ' : feet < 0 ? '↓ ' : '') + Math.abs(feet) + ' ft'
+    marker.hidden = false
+  }
+  function setMeasuring(enabled) {
+    measuring = enabled
+    waypoint = null
+    ruler.setAttribute('aria-pressed', enabled)
+    fly.classList.toggle('measuring', enabled)
+    $('layupRoute').removeAttribute('points')
+    $('layupPoint').hidden = $('layupReading').hidden = true
+  }
+  function drawMeasure() {
+    if (!measuring || !waypoint) return
+    const { x, y } = camera.project(waypoint)
+    const point = $('layupPoint'),
+      reading = $('layupReading')
+    point.style.left = x + 'px'
+    point.style.top = y + 'px'
+    const outside = x < 0 || x > camera.w || y < 0 || y > camera.h
+    point.hidden = reading.hidden = outside
+    const tee = camera.route[0],
+      pin = camera.route.at(-1)
+    $('layupRoute').setAttribute(
+      'points',
+      [tee, waypoint, pin].map((p) => p.x + ',' + p.y).join(' '),
+    )
+    const { fromTee, toPin } = layup(camera.route, waypoint)
+    reading.textContent = 'From tee ' + fromTee + ' yd · To pin ' + toPin + ' yd'
+    reading.style.left = Math.max(125, Math.min(camera.w - 125, x)) + 'px'
+    const minY = camera.w <= 730 && camera.h > 530 ? 130 : 100
+    reading.style.top =
+      Math.max(minY, Math.min(camera.h - 112, y < minY + 40 ? y + 40 : y - 40)) + 'px'
+  }
   function setMap(scene, hole, overview) {
     stop()
+    setMeasuring(false)
     data = scene === 'pebble' ? globalThis.ARC_PEBBLE : globalThis.ARC_PRACTICE[scene]
     camera.setMap(data, scene, hole, overview)
     selector.value = scene
@@ -45,7 +109,10 @@ export function createExplorer(unity, onExit) {
     dialog.dataset.scene = scene
     dialog.setAttribute('aria-label', 'Explore ' + name)
     $('loadLabel').textContent = 'Loading ' + name
-    $('mapLocation').textContent = practice ? 'Cypress Cove' : 'Monterey Peninsula'
+    $('mapLocation').textContent = practice ? 'Cypress Cove' : 'Blue tees · 2026'
+    $('holeInfo').title = practice
+      ? 'Horizontal distance from mat to target'
+      : 'Published blue-tee scorecard distance to the centre of the green'
     $('overviewName').textContent = practice ? 'Map' : 'All 18'
     dialog.querySelector('.credit').hidden = practice
     $('mapFrame')
@@ -67,9 +134,16 @@ export function createExplorer(unity, onExit) {
         'aria-label',
         practice ? 'View ' + yards + ' yard ' + subject : 'View hole ' + n,
       )
-      button.onclick = () => jump('Aerial', n)
+      const point = practice ? route.at(-1) : labelPoint(route, n)
+      button.onclick = () => {
+        if (measuring) {
+          waypoint = point
+          drawOverview()
+          focus()
+        } else jump('Aerial', n)
+      }
       $('holeLabels').append(button)
-      return { button, point: practice ? route.at(-1) : labelPoint(route, n), n }
+      return { button, point, n }
     })
     focus()
     draw()
@@ -109,6 +183,18 @@ export function createExplorer(unity, onExit) {
     ctx.lineWidth = ratio * 1.5
     ctx.strokeStyle = '#bcf778'
     ctx.stroke()
+    for (const [end, color] of [
+      [camera.route[0], '#8bc5ff'],
+      [camera.route.at(-1), '#fff'],
+    ]) {
+      ctx.fillStyle = color
+      ctx.strokeStyle = '#10261d'
+      ctx.lineWidth = ratio * 1.4
+      ctx.beginPath()
+      ctx.arc(end.x * k, end.y * k, 3.4 * ratio, 0, 2 * Math.PI)
+      ctx.fill()
+      ctx.stroke()
+    }
     const p = camera.frame
     ctx.translate(p.east * k, p.south * k)
     ctx.rotate((p.yaw * Math.PI) / 180)
@@ -133,10 +219,15 @@ export function createExplorer(unity, onExit) {
     frame.style.top = corner.y + 'px'
     frame.style.width = data.width * camera.scale + 'px'
     frame.style.height = data.height * camera.scale + 'px'
-    $('selectedRoute').setAttribute('points', camera.route.map(({ x, y }) => x + ',' + y).join(' '))
+    $('selectedRoute').setAttribute(
+      'points',
+      waypoint ? '' : camera.route.map(({ x, y }) => x + ',' + y).join(' '),
+    )
+    drawMeasure()
     // Give the scale bar a readable, round length at every zoom.
     const perYard = camera.scale * 0.9144
-    const yards = [500, 200, 100, 50, 20, 10, 5, 2, 1].find((n) => n * perYard <= 110) ?? 1
+    const maxWidth = camera.w < 400 || (camera.h <= 530 && camera.w < 680) ? 60 : 110
+    const yards = [500, 200, 100, 50, 20, 10, 5, 2, 1].find((n) => n * perYard <= maxWidth) ?? 1
     $('mapScale').style.width = yards * perYard + 'px'
     $('mapScale').textContent = yards + ' yd'
     for (const { button, point, n } of labels) {
@@ -156,12 +247,17 @@ export function createExplorer(unity, onExit) {
   function draw() {
     if (!dialog.open) return
     const p = camera.frame
-    const ready = unity.course(camera.practice ? { ...p, map: camera.scene } : p)
-    const { par, yards } = data.holes[p.hole - 1]
+    projection = null
+    const view = { ...p, framePin: camera.preset === 'Aerial' }
+    if (camera.practice) view.map = camera.scene
+    const ready = unity.course(view)
+    drawPin()
+    ruler.hidden = !camera.overhead
+    const { par } = data.holes[p.hole - 1]
     picker.value = String(p.hole)
     $('holeInfo').textContent = camera.practice
       ? (camera.scene === 'range' ? 'Green ' : 'Target ') + p.hole + ' of ' + data.holes.length
-      : 'Par ' + par + ' · ' + yards + ' yd'
+      : 'Par ' + par + ' · ' + blueTees[p.hole - 1] + ' yd'
     $('altitude').textContent = Math.round(p.height / 0.3048).toLocaleString('en-US') + ' ft'
     const yaw = Math.round(p.yaw) % 360
     $('courseBearing').textContent =
@@ -174,13 +270,18 @@ export function createExplorer(unity, onExit) {
     $('altitude').hidden = camera.overhead
     $('mapScale').hidden = !camera.overhead
     $('mapFrame').hidden = $('holeLabels').hidden = !camera.overhead || !ready
-    $('flyHelp').textContent = camera.overhead
-      ? camera.practice
-        ? 'Choose a distance in yards or click the map · Drag to pan · Scroll to zoom'
-        : 'Choose a hole or click the map · Drag to pan · Scroll to zoom'
-      : 'Drag to look · Scroll to fly · WASD move · Q/E height · Shift faster'
+    $('flyHelp').textContent = measuring
+      ? 'Select a point to measure horizontal distances · Tap the ruler to finish'
+      : camera.overhead
+        ? camera.practice
+          ? 'Choose a distance in yards or click the map · Drag to pan · Scroll to zoom'
+          : 'Choose a hole or click the map · Drag to pan · Scroll to zoom'
+        : 'Drag to look · Scroll to fly · WASD move · Q/E height · Shift faster'
     for (const button of presets)
-      button.setAttribute('aria-pressed', camera.preset === button.dataset.coast)
+      button.setAttribute(
+        'aria-pressed',
+        (camera.overhead ? 'Overview' : camera.preset) === button.dataset.coast,
+      )
     if (camera.overhead) drawOverview()
     else drawChart()
   }
@@ -205,6 +306,7 @@ export function createExplorer(unity, onExit) {
   }
   function jump(preset, hole) {
     stop()
+    setMeasuring(false)
     camera.jump(preset, hole)
     updateLink()
     focus()
@@ -216,6 +318,17 @@ export function createExplorer(unity, onExit) {
   $('previousHole').onclick = () =>
     select(camera.frame.hole === 1 ? data.holes.length : camera.frame.hole - 1)
   $('nextHole').onclick = () => select((camera.frame.hole % data.holes.length) + 1)
+  pinGuide.onclick = () => {
+    showPin = !showPin
+    pinGuide.setAttribute('aria-pressed', showPin)
+    focus()
+    drawPin()
+  }
+  ruler.onclick = () => {
+    setMeasuring(!measuring)
+    focus()
+    draw()
+  }
   $('showMap').onclick = () => {
     mapVisible = !mapVisible
     $('showMap').setAttribute('aria-pressed', mapVisible)
@@ -246,6 +359,11 @@ export function createExplorer(unity, onExit) {
       return
     const point = camera.unproject(e.offsetX, e.offsetY)
     if (point.x < 0 || point.x > data.width || point.y < 0 || point.y > data.height) return
+    if (measuring) {
+      waypoint = point
+      drawOverview()
+      return
+    }
     camera.locate(point)
     updateLink()
     draw()

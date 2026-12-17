@@ -59,14 +59,21 @@ The automated suite verifies the world and time mapping, contact point and face 
 
 ## Pebble Beach checks
 
-1. On v4, open `#pebble/map`. Check the coastline, all 18 buttons and the north-up layout at desktop and phone widths. Pan, zoom over a fairway and select an arbitrary location. Open the seventh and eighteenth holes and compare Tee, Aerial and Green. Check the selector wraps both ways.
+1. On v6, open `#pebble/map`. Check the coastline, all 18 buttons and the north-up layout at desktop and phone widths. Pan, zoom over a fairway and select an arbitrary location. Open the seventh and eighteenth holes and compare Tee, Aerial and Green. Check the selector wraps both ways.
 2. Drag, move with WASD, change height with Q/E and try the touch pad. Click the inset map far from the current hole. Check the heading, altitude, nearest hole and scenery. Rotate the viewport and check the overview still fits.
 3. At Apex on a pinned pair, open the explorer from the toolbar and leave with Escape. Check the same camera, time, metrics, paths and pin. Repeat from Side, Top and the sculpture. While the range is loading, open the course and leave again. The progress label should switch from **Loading range** to **Loading Pebble Beach** and back. No second player should load. With v4.1, the scene should appear without a splash screen.
 4. Block the loader. Check the error and exit to the analysis charts. Verify that a v3 server and portable HTML omit the course button and explain the v4 requirement for direct links.
 
 ## Practice map checks
 
-1. Start with the [v5 player](unity.md#run-locally). Visit `#range/map` and `#pins/map`. At desktop and phone widths check that the map proportions are 200 × 360, and all five Range greens and ten Closest to the Pin targets can be selected. The marker buttons show distances in yards.
+1. Start with the [v6 player](unity.md#run-locally). Visit `#range/map` and `#pins/map`. At desktop and phone widths check that the map proportions are 200 × 360, and all five Range greens and ten Closest to the Pin targets can be selected. The marker buttons show distances in yards.
 2. Check **Tee**, **Aerial**, **Green** and **Map** on each layout. Try a map click, a minimap click, panning and zooming. The distance picker and its arrows wrap within the current layout. Moving across the shared mat should leave the selected target unchanged.
 3. Pause a pinned replay at Apex. Use **Explore maps** to open the Range and switch between all three maps. Exit with Escape. Check pin, camera, time, metrics and URL. Repeat from Side, then return to the 3D replay.
 4. With a v4 player, check that Pebble Beach opens and practice links report the missing v5 player. With no player, check that charts and saved examples remain usable.
+
+## Map measurements
+
+1. With v6, visit each hole and practice target in **Aerial**. The flag should stay centered horizontally. Change the viewport from desktop to portrait. Toggle the flag label and compare its yardage with the horizontal distance between the route endpoints. Flying the camera must leave both yardage and elevation change fixed for the selected pin.
+2. Check hole 7 for 107 yards on the card and 106 yards direct, about 29 feet downhill. On hole 18 expect 541 yards on the card and 503 yards direct, about 11 feet uphill. On hole 15 expect 392 yards on the 2026 card and 393 to the modeled pin.
+3. In each overview, turn the ruler on, tap a point and zoom around it. The two distances should stay fixed. On Closest to the Pin, select the 300-yard target and measure to the 150-yard button. Check for two 150-yard legs. Turn the ruler off and select a different target. The previous measurement should disappear.
+4. Check the v5 player still shows three maps and no flag label. Test leaving during loading, a failed loader and restoring a paused shot.

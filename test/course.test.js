@@ -227,3 +227,36 @@ test('Flying near a shared tee keeps the target. Clicking a different green sele
   camera.move(-1, -1, 1, 1e6)
   assert.equal(camera.frame.height, 1.7)
 })
+
+test('Aerial looks along the approach toward the pin after changing orientation', () => {
+  const camera = new CourseCamera(map)
+  for (const [w, h] of [
+    [1440, 900],
+    [390, 844],
+    [844, 390],
+  ]) {
+    camera.resize(w, h)
+    const { east, south, yaw } = camera.frame
+    const pin = camera.route.at(-1)
+    const angle = (yaw * Math.PI) / 180
+    const dx = pin.x - east,
+      dz = south - pin.y
+    near(dx * Math.cos(angle) - dz * Math.sin(angle), 0)
+    assert.ok(dx * Math.sin(angle) + dz * Math.cos(angle) > 0)
+    if (w < h) near(yaw, (Math.atan2(120, -55) * 180) / Math.PI)
+  }
+})
+
+test('Panning a zoomed survey leaves at most a small gutter at either edge', () => {
+  const camera = new CourseCamera(map)
+  camera.jump('Overview')
+  camera.dolly(-2)
+  camera.turn(100, 100)
+  const min = camera.project({ x: 0, y: 0 })
+  near(min.x, 16)
+  near(min.y, 16)
+  camera.turn(-100, -100)
+  const max = camera.project({ x: map.width, y: map.height })
+  near(max.x, camera.w - 16)
+  near(max.y, camera.h - 16)
+})
