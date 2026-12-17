@@ -63,3 +63,10 @@ The automated suite verifies the world and time mapping, contact point and face 
 2. Drag, move with WASD, change height with Q/E and try the touch pad. Click the inset map far from the current hole. Check the heading, altitude, nearest hole and scenery. Rotate the viewport and check the overview still fits.
 3. At Apex on a pinned pair, open the explorer from the toolbar and leave with Escape. Check the same camera, time, metrics, paths and pin. Repeat from Side, Top and the sculpture. While the range is loading, open the course and leave again. The progress label should switch from **Loading range** to **Loading Pebble Beach** and back. No second player should load. With v4.1, the scene should appear without a splash screen.
 4. Block the loader. Check the error and exit to the analysis charts. Verify that a v3 server and portable HTML omit the course button and explain the v4 requirement for direct links.
+
+## Practice map checks
+
+1. Start with the [v5 player](unity.md#run-locally). Visit `#range/map` and `#pins/map`. At desktop and phone widths check that the map proportions are 200 × 360, and all five Range greens and ten Closest to the Pin targets can be selected. The marker buttons show distances in yards.
+2. Check **Tee**, **Aerial**, **Green** and **Map** on each layout. Try a map click, a minimap click, panning and zooming. The distance picker and its arrows wrap within the current layout. Moving across the shared mat should leave the selected target unchanged.
+3. Pause a pinned replay at Apex. Use **Explore maps** to open the Range and switch between all three maps. Exit with Escape. Check pin, camera, time, metrics and URL. Repeat from Side, then return to the 3D replay.
+4. With a v4 player, check that Pebble Beach opens and practice links report the missing v5 player. With no player, check that charts and saved examples remain usable.
