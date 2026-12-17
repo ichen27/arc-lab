@@ -3066,6 +3066,12 @@ body:has(#pebble[open]) {
 #pebble:is([data-scene='range'], [data-scene='pins']) #inset {
   width: min(clamp(110px, 12vw, 165px), 29vh);
 }
+#pebble:is([data-scene='range'], [data-scene='pins']) #inset span {
+  position: static;
+  display: block;
+  text-align: center;
+  padding: 6px;
+}
 #pebble:is([data-scene='range'], [data-scene='pins']) #holeLabels button {
   width: 36px;
   height: 24px;
@@ -3186,6 +3192,7 @@ body:has(#pebble[open]) {
     height: 20px;
     font-size: 10px;
   }
+  #pebble:is([data-scene='range'], [data-scene='pins']) #inset span,
   #inset span {
     display: none;
   }

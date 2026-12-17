@@ -198,7 +198,8 @@ test('Practice overview fits all flags in portrait and landscape at equal scale 
     camera.resize(w, h)
     const a = camera.project({ x: 0, y: 0 })
     const b = camera.project({ x: data.width, y: data.height })
-    assert.ok(a.x >= 0 && b.x <= w && a.y > 60 && b.y < h - 60)
+    const margin = h <= 530 ? 70 : 115
+    assert.ok(a.x >= 0 && b.x <= w && a.y >= margin && b.y <= h - margin)
     near((b.x - a.x) / data.width, (b.y - a.y) / data.height)
     for (const { route } of data.holes) {
       const marker = camera.project(route[1])

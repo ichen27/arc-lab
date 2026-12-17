@@ -43,7 +43,7 @@ export class CourseCamera {
     // The long practice layouts need clearance below the map picker and
     // above the camera controls, especially when the phone is horizontal.
     if (this.practice) {
-      const padding = this.h <= 530 ? 72 : this.w <= 730 ? 104 : 78
+      const padding = this.h <= 530 ? 72 : 118
       const usable = Math.max(this.h * 0.5, this.h - 2 * padding)
       return Math.max(
         (this.map.height * this.h) / usable,
