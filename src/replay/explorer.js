@@ -191,6 +191,7 @@ export function createExplorer(unity, onExit) {
   // Reuse the live WebGL context. Restore the exact DOM positions on exit,
   // including when the player is loading or the previous view was a chart.
   const elements = ['unityCanvas', 'unityLoad', 'studioError'].map($)
+  const rangeLabel = $('loadLabel').textContent
   const slots = elements.map(() => document.createComment('player'))
   function close() {
     if (!dialog.open) return
@@ -198,7 +199,7 @@ export function createExplorer(unity, onExit) {
     cancelAnimationFrame(request)
     request = 0
     elements.forEach((el, i) => slots[i].replaceWith(el))
-    $('loadLabel').textContent = 'Loading Unity range'
+    $('loadLabel').textContent = rangeLabel
     dialog.close()
     onExit()
   }

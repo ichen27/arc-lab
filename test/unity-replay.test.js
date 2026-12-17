@@ -269,6 +269,12 @@ test('Only Unity is offered for 3D playback alongside analysis tabs', () => {
   assert.match(html, /id="unityCanvas"/)
 })
 
+test('Range loading status names the scene and exposes progress to screen readers', () => {
+  const html = readFileSync(new URL('../src/index.html', import.meta.url), 'utf8')
+  assert.match(html, /id="loadLabel">Loading range</)
+  assert.match(html, /id="unityProgress" aria-label="Loading progress"/)
+})
+
 test('A paused study previews all three flights through first contact and can isolate each path', async () => {
   const { referenceTrail } = await import('../src/replay/reference-trail.js')
   const { PerspectiveCamera } = await import('three')
