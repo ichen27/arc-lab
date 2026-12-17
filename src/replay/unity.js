@@ -108,8 +108,9 @@ export function createUnityReplay(redraw, base = globalThis.ARC_UNITY) {
       }
     }
     if (failed && visible) {
-      error.textContent =
-        'Unity could not load. Reload to retry, or choose Side or Top to inspect the paths.'
+      error.textContent = $('pebble').open
+        ? 'Unity could not load. Reload to retry or use the back arrow to return to Arc Lab.'
+        : 'Unity could not load. Reload to retry, or choose Side or Top to inspect the paths.'
       error.hidden = false
     }
     if (visible) redraw()
@@ -141,6 +142,16 @@ export function createUnityReplay(redraw, base = globalThis.ARC_UNITY) {
       })
       .catch(fail)
   }
+  function send(method, makeFrame, ...args) {
+    if (!visible || !instance) return false
+    try {
+      instance.SendMessage('ArcReplay', method, JSON.stringify(makeFrame(...args)))
+      return true
+    } catch (reason) {
+      fail(reason)
+      return false
+    }
+  }
   return {
     visible(value) {
       visible = value
@@ -148,14 +159,10 @@ export function createUnityReplay(redraw, base = globalThis.ARC_UNITY) {
       sync()
     },
     draw(frames, ...args) {
-      if (!visible || !instance) return false
-      try {
-        instance.SendMessage('ArcReplay', 'ShowFrame', JSON.stringify(frames(...args)))
-        return true
-      } catch (reason) {
-        fail(reason)
-        return false
-      }
+      return send('ShowFrame', frames, ...args)
+    },
+    course(frame) {
+      return send('ShowCourse', () => frame)
     },
   }
 }

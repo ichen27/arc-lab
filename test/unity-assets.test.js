@@ -61,3 +61,53 @@ test('Unity is optional and versioned. Only the four release files are served', 
   const next = await start(dir)
   assert.equal((await fetch(next + base + '/range.wasm')).status, 404)
 })
+
+test('Only a complete chart and sanitized 18-hole navigation enable the explorer', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'pebble-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  for (const name of ['loader.js', 'framework.js', 'data', 'wasm'])
+    writeFileSync(join(dir, 'range.' + name), '\0asm')
+  const course = {
+    width: 2300,
+    height: 2200,
+    holes: Array.from({ length: 18 }, () => ({
+      par: 4,
+      yards: 412,
+      route: [
+        { x: 150, y: 600 },
+        { x: 200, y: 300 },
+      ],
+      extra: 'unrelated',
+    })),
+  }
+  const marker = join(dir, 'pebble-v1')
+  writeFileSync(marker, JSON.stringify(course))
+  assert.throws(() => createApp(undefined, dir), /pebble.png/)
+  const chart = Buffer.from('89504e470d0a1a0a0000000d494844520000047e0000044c', 'hex')
+  writeFileSync(join(dir, 'pebble.png'), chart)
+  async function mount() {
+    const app = createApp(undefined, dir).listen(0, '127.0.0.1')
+    t.after(() => app.close())
+    await once(app, 'listening')
+    const origin = 'http://127.0.0.1:' + app.address().port
+    const html = await (await fetch(origin)).text()
+    return origin + html.match(/(\/unity\/[0-9a-f]{24})\/config\.js/)[1]
+  }
+  const base = await mount()
+  const config = await (await fetch(base + '/config.js')).text()
+  assert.match(config, /ARC_PEBBLE = \{"width":2300/)
+  assert.doesNotMatch(config, /unrelated/)
+  assert.equal((await fetch(base + '/pebble-v1')).status, 404)
+  const png = await fetch(base + '/pebble.png')
+  assert.equal(png.headers.get('content-type'), 'image/png')
+  assert.deepEqual(Buffer.from(await png.arrayBuffer()), chart)
+  course.holes[8].route[0].y = 625
+  writeFileSync(marker, JSON.stringify(course))
+  assert.notEqual(new URL(await mount()).pathname, new URL(base).pathname)
+  course.holes[0].route[0].x = -1
+  writeFileSync(marker, JSON.stringify(course))
+  assert.throws(() => createApp(undefined, dir), /coordinates/)
+  course.holes.pop()
+  writeFileSync(marker, JSON.stringify(course))
+  assert.throws(() => createApp(undefined, dir), /Invalid Pebble Beach map/)
+})

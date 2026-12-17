@@ -18,6 +18,15 @@
           <button id="clubMode" aria-pressed="false"><i data-icon="target"></i> Club impact</button>
         </div>
         <div class="actions">
+          <button
+            id="explore"
+            class="outline"
+            hidden
+            title="Explore Pebble Beach"
+            aria-label="Explore Pebble Beach"
+          >
+            <i data-icon="map"></i><span>Pebble Beach</span>
+          </button>
           <button id="tests" class="outline" aria-label="Test library" title="Test library">
             <i data-icon="library"></i>Tests
           </button>
@@ -99,7 +108,9 @@
               <canvas id="unityCanvas" aria-hidden="true"></canvas>
               <canvas id="referenceTrail" hidden aria-hidden="true"></canvas>
               <div id="unityLoad" role="status" hidden>
-                <div>Loading Unity range <span id="unityPercent"></span></div>
+                <div>
+                  <span id="loadLabel">Loading Unity range</span><span id="unityPercent"></span>
+                </div>
                 <progress id="unityProgress" aria-label="Unity loading progress" max="1"></progress>
               </div>
               <div id="locator" hidden></div>
@@ -451,6 +462,77 @@
         </div>
       </aside>
     </main>
+    <dialog id="pebble" aria-label="Explore Pebble Beach">
+      <div id="pebbleStage"></div>
+      <div
+        id="fly"
+        tabindex="0"
+        role="application"
+        aria-label="Explore Pebble Beach. Drag to look around. Use WASD to move and Q and E to change height. Press Escape to return to the lab."
+      ></div>
+      <div id="mapFrame" hidden aria-hidden="true">
+        <svg viewBox="0 0 2300 2200" preserveAspectRatio="none">
+          <polyline id="selectedRoute" vector-effect="non-scaling-stroke" />
+        </svg>
+      </div>
+      <div id="holeLabels"></div>
+      <div class="coastHeader">
+        <button id="leaveCourse" title="Back to Arc Lab (Esc)" aria-label="Back to Arc Lab">
+          <i data-icon="back"></i>
+        </button>
+        <div class="coastTitle"><strong>Pebble Beach</strong><span>Monterey Peninsula</span></div>
+        <div class="holePicker">
+          <button id="previousHole" aria-label="Previous hole"><i data-icon="left"></i></button>
+          <label
+            ><select id="holeNumber" aria-label="Hole"></select
+            ><i data-icon="chevron"></i
+          ></label>
+          <button id="nextHole" aria-label="Next hole"><i data-icon="right"></i></button>
+        </div>
+        <span id="holeInfo"></span>
+      </div>
+      <div class="coastLocation">
+        <button id="north" aria-label="Face north" title="Face north">
+          <i data-icon="compass"></i><span id="courseBearing"></span>
+        </button>
+        <span id="mapScale" hidden></span>
+        <span id="altitude" title="Camera height above terrain"></span>
+        <button id="showMap" aria-label="Toggle minimap" title="Toggle minimap" aria-pressed="true">
+          <i data-icon="map"></i>
+        </button>
+      </div>
+      <div id="inset">
+        <canvas
+          id="coastMap"
+          aria-label="Course map. Click a location to go there."
+          title="Click anywhere to move the camera"
+        ></canvas>
+        <span>Click to move</span>
+      </div>
+      <div class="coastPad" aria-label="Move camera">
+        <button data-move="KeyQ" title="Lower (Q)" aria-label="Move down">−</button>
+        <button data-move="KeyW" title="Forward (W)" aria-label="Fly forward">↑</button>
+        <button data-move="KeyE" title="Raise (E)" aria-label="Move up">+</button>
+        <button data-move="KeyA" title="Left (A)" aria-label="Fly left">←</button>
+        <button data-move="KeyS" title="Back (S)" aria-label="Fly backward">↓</button>
+        <button data-move="KeyD" title="Right (D)" aria-label="Fly right">→</button>
+      </div>
+      <div class="coastBar">
+        <div role="group" aria-label="Course views">
+          <button data-coast="Tee"><i data-icon="location"></i>Tee</button>
+          <button data-coast="Aerial"><i data-icon="plane"></i>Aerial</button>
+          <button data-coast="Green"><i data-icon="flag"></i>Green</button>
+          <button data-coast="Overview"><i data-icon="map"></i>All 18</button>
+        </div>
+        <span id="flyHelp"></span>
+      </div>
+      <div class="credit">
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"
+          >© OpenStreetMap contributors</a
+        >
+        · USGS 3DEP
+      </div>
+    </dialog>
     <dialog id="confirmDelete" aria-label="Delete saved test">
       <form method="dialog" class="testFields">
         <p id="deleteName"></p>

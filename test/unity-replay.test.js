@@ -315,3 +315,18 @@ test('A paused study previews all three flights through first contact and can is
   assert.equal(canvas.hidden, true)
   assert.deepEqual(render(-0.25), all)
 })
+
+test('Course and replay share a player and send separate camera and shot messages', async (t) => {
+  const { scripts, view, messages } = browser(t)
+  const camera = { hole: 7, east: 400, south: 300, height: 100, pitch: -32, yaw: 170, fov: 56 }
+  assert.equal(view.course(camera), false)
+  scripts[0].onload()
+  await setImmediate()
+  assert.ok(view.course(camera))
+  assert.deepEqual(messages.pop(), ['ArcReplay', 'ShowCourse', JSON.stringify(camera)])
+  assert.ok(view.draw(() => ({ t: 2 })))
+  assert.deepEqual(messages.pop(), ['ArcReplay', 'ShowFrame', '{"t":2}'])
+  view.visible(false)
+  assert.equal(view.course(camera), false)
+  assert.equal(scripts.length, 1)
+})

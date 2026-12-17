@@ -139,6 +139,7 @@ export class CameraRig {
 export function bindControls(canvas, rig, render, sync, onSpace, canFly = () => true) {
   let request = 0,
     last = 0
+  const dialog = canvas.closest('dialog')
   const down = new Set(),
     touches = new Map()
   const held = (key) => Number(down.has(key))
@@ -205,16 +206,20 @@ export function bindControls(canvas, rig, render, sync, onSpace, canFly = () => 
       e.ctrlKey ||
       e.altKey ||
       canvas.closest('[hidden], [inert]') ||
-      document.querySelector('dialog[open]') ||
+      (dialog ? !dialog.open : document.querySelector('dialog[open]')) ||
       !/^(Key[WASDEQ]|Shift(Left|Right))$/.test(e.code)
     )
       return
-    if (e.target !== document.body && !e.target.closest('#display button, #launchShot')) return
+    if (
+      e.target !== document.body &&
+      !e.target.closest('#display button, #launchShot, #pebble button')
+    )
+      return
     canvas.focus({ preventScroll: true })
     canvas.onkeydown(e)
   })
   window.addEventListener('keyup', (e) => down.delete(e.code))
-  for (const item of document.querySelectorAll('[data-move]')) {
+  for (const item of (dialog ?? document.getElementById('roam')).querySelectorAll('[data-move]')) {
     const key = item.dataset.move
     function nudge(distance) {
       rig.move(
@@ -269,15 +274,20 @@ export function bindControls(canvas, rig, render, sync, onSpace, canFly = () => 
     (e) => {
       if (e.ctrlKey && e.deltaMode !== 0) return
       e.preventDefault()
-      rig.dolly(clamp(e.deltaY * (e.deltaMode === 1 ? 0.04 : 0.0018), -0.55, 0.55))
+      rig.dolly(
+        clamp(e.deltaY * (e.deltaMode === 1 ? 0.04 : 0.0018), -0.55, 0.55),
+        e.offsetX,
+        e.offsetY,
+      )
       render()
     },
     { passive: false },
   )
-  canvas.ondblclick = () => {
-    rig.reset()
-    sync()
-    render()
-  }
+  if (!dialog)
+    canvas.ondblclick = () => {
+      rig.reset()
+      sync()
+      render()
+    }
   return stop
 }
