@@ -182,14 +182,14 @@ export function createStudio(canvas, onSpace, pause) {
   return {
     showPortrait,
     leavePortrait,
-    explore(hole, overview, onClose) {
+    explore(map, hole, overview, onClose) {
       pause()
       stop()
       explorer ??= createExplorer(unity, () => {
         unity.visible(active)
         onClose()
       })
-      explorer.open(hole, overview)
+      explorer.open(map, hole, overview)
       unity.visible(true)
     },
     leaveCourse() {

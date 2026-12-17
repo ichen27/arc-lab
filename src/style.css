@@ -2736,6 +2736,43 @@ a {
 }
 
 /* Course explorer shares the existing Unity player with the shot lab. */
+#mapMenu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 6px;
+  width: min(292px, 100vw - 16px);
+  background: #192427;
+  color: var(--bright);
+  border: 1px solid #ffffff30;
+  border-radius: 14px;
+  box-shadow: 0 12px 36px #0006;
+}
+#mapMenu a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 12px;
+  border-radius: 9px;
+  color: inherit;
+  font-weight: 550;
+  text-decoration: none;
+}
+#mapMenu a:hover,
+#mapMenu a:focus-visible {
+  background: #ffffff10;
+  color: var(--lime);
+}
+#mapMenu svg {
+  width: 18px;
+  color: var(--lime);
+}
+#mapMenu small {
+  margin-left: auto;
+  color: #bdcccd;
+  font-size: 12px;
+  font-weight: 400;
+}
 #explore {
   color: var(--lime);
   border-color: #bcf77850;
@@ -2861,6 +2898,26 @@ body:has(#pebble[open]) {
   font-size: 12px;
   box-shadow: 0 1px 4px #09171466;
 }
+#holeLabels .leftTag {
+  translate: calc(-50% - 9px) 0;
+}
+#holeLabels .rightTag {
+  translate: calc(50% + 9px) 0;
+}
+#holeLabels :is(.leftTag, .rightTag)::after {
+  position: absolute;
+  content: '';
+  width: 10px;
+  height: 2px;
+  top: calc(50% - 1px);
+  left: 100%;
+  background: white;
+  box-shadow: 0 1px 2px #102522;
+}
+#holeLabels .rightTag::after {
+  left: auto;
+  right: 100%;
+}
 #holeLabels button:hover,
 #holeLabels button[aria-pressed='true'],
 .coastBar button[aria-pressed='true'] {
@@ -2905,10 +2962,33 @@ body:has(#pebble[open]) {
   padding-right: 16px;
   border-right: 1px solid #ffffff38;
 }
-.coastTitle strong {
+.coastTitle label {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.coastTitle svg {
+  position: absolute;
+  right: 0;
+  pointer-events: none;
+  width: 16px;
+  color: var(--lime);
+}
+#courseMap {
+  appearance: none;
+  field-sizing: content;
+  padding: 3px 20px 3px 0;
   font-size: 16px;
   font-weight: 650;
   letter-spacing: -0.45px;
+}
+#courseMap:disabled {
+  opacity: 1;
+  cursor: default;
+  padding-right: 0;
+}
+#courseMap:disabled + svg {
+  display: none;
 }
 .coastTitle span {
   color: #c6d2d3;
@@ -2950,6 +3030,7 @@ body:has(#pebble[open]) {
   font-weight: 620;
   text-align: center;
 }
+#courseMap option,
 #holeNumber option {
   background: #162328;
 }
@@ -2981,6 +3062,14 @@ body:has(#pebble[open]) {
   bottom: calc(var(--edge) + 12px);
   width: clamp(165px, 16vw, 246px);
   overflow: hidden;
+}
+#pebble:is([data-scene='range'], [data-scene='pins']) #inset {
+  width: min(clamp(110px, 12vw, 165px), 29vh);
+}
+#pebble:is([data-scene='range'], [data-scene='pins']) #holeLabels button {
+  width: 36px;
+  height: 24px;
+  border-radius: 12px;
 }
 #coastMap {
   display: block;
@@ -3082,6 +3171,13 @@ body:has(#pebble[open]) {
     width: 33px;
     height: 33px;
   }
+  #pebble:is([data-scene='range'], [data-scene='pins']) #inset {
+    width: min(108px, 25vh);
+  }
+  #pebble:is([data-scene='range'], [data-scene='pins']) #holeLabels button {
+    width: 28px;
+    height: 20px;
+  }
   #inset {
     width: 134px;
   }
@@ -3125,8 +3221,8 @@ body:has(#pebble[open]) {
     padding-left: 8px;
   }
 }
-@media (max-width: 480px) {
-  .coastTitle strong {
+@media (max-width: 570px) {
+  #courseMap {
     font-size: 14px;
   }
   .holePicker button {
@@ -3164,12 +3260,28 @@ body:has(#pebble[open]) {
   .coastBar svg {
     display: none;
   }
-  .coastTitle strong {
+  #courseMap {
     font-size: 12px;
+    padding-right: 14px;
+  }
+  .coastTitle svg {
+    width: 12px;
+  }
+  .holePicker button {
+    width: 22px;
+  }
+  #holeNumber {
+    padding-left: 0;
+    padding-right: 16px;
+  }
+  .holePicker label svg {
+    right: 0;
+  }
+  .coastHeader {
+    gap: 3px;
   }
 }
 @media (max-height: 530px) {
-  .coastTitle,
   #courseBearing {
     display: none;
   }
@@ -3200,5 +3312,34 @@ body:has(#pebble[open]) {
   }
   .coastBar button {
     padding: 0 8px;
+  }
+}
+
+@media (max-height: 530px) and (max-width: 730px) {
+  .coastHeader {
+    right: auto;
+  }
+  .coastLocation {
+    top: var(--edge);
+  }
+  #holeInfo {
+    display: none;
+  }
+  #courseMap {
+    font-size: 13px;
+  }
+}
+@media (max-height: 530px) and (max-width: 545px) {
+  .coastHeader {
+    right: var(--edge);
+  }
+  .coastLocation {
+    top: calc(var(--edge) + 50px);
+  }
+  #pebble .coastPad {
+    bottom: 76px;
+  }
+  #pebble #inset {
+    bottom: 76px;
   }
 }
