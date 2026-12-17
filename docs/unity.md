@@ -8,19 +8,19 @@ In v3 the [2019 Woods player](portrait.md) swings the selected club. Select **Wo
 
 ## Run locally
 
-Use Node 24 and a browser with WebGL 2. Download the [Dimple web player](https://github.com/ichen27/golf-launch-monitor-ios/releases/tag/arc-replay-v4) and extract it beside this checkout. Alternatively [build from the Unity project](https://github.com/ichen27/golf-launch-monitor-ios/blob/main/docs/ARC-LAB.md#unity-replay) and set the path to its `Unity/Builds/range/Build` directory.
+Use Node 24 and a browser with WebGL 2. Download the [Dimple web player](https://github.com/ichen27/golf-launch-monitor-ios/releases/tag/arc-replay-v4.1) and extract it beside this checkout. Alternatively [build from the Unity project](https://github.com/ichen27/golf-launch-monitor-ios/blob/main/docs/ARC-LAB.md#unity-replay) and set the path to its `Unity/Builds/range/Build` directory.
 
 ```sh
 npm ci
 npm run build
-ARC_UNITY_DIR="$PWD/../arc-replay-v4/Build" npm start
+ARC_UNITY_DIR="$PWD/../arc-replay-v4.1/Build" npm start
 ```
 
 Open [the replay](http://127.0.0.1:8962/#unity). Without the environment variable the server omits Unity and its extra browser permissions. If Unity fails to start, reload to retry or inspect the Side and Top charts. The portable HTML provides the analysis charts without loading a 3D player. Reload the page to release a loaded player completely.
 
 ## Explore Pebble Beach
 
-Start the v4 server above. Select **Pebble Beach** in the toolbar or open [the course](http://127.0.0.1:8962/#pebble). The opening view looks over the seventh hole. Link directly to any hole from `#pebble/1` through `#pebble/18`, or use [the full course map](http://127.0.0.1:8962/#pebble/map).
+Start the server above. Select **Pebble Beach** in the toolbar or open [the course](http://127.0.0.1:8962/#pebble). The opening view looks over the seventh hole. Link directly to any hole from `#pebble/1` through `#pebble/18`, or use [the full course map](http://127.0.0.1:8962/#pebble/map).
 
 - Choose **All 18** for a north-up overview. Click a number for the aerial view of that hole, or select any point within the terrain. Drag to pan and scroll or pinch to zoom. In flight the small map shows your position and heading. Select a point on it to move there.
 - Use the hole selector or the arrows to change holes. Choose **Tee**, **Aerial** or **Green**. The compass button faces north. Height is above the current terrain or water.
