@@ -18,6 +18,12 @@ Save [arc-lab.html](examples/arc-lab.html) with GitHub’s Download raw file but
 
 [View a seven iron at address](https://github.com/ichen27/golf-launch-monitor-ios/blob/main/examples/range/unity/arc-address.png) · [Compare the two ball paths](https://github.com/ichen27/golf-launch-monitor-ios/blob/main/examples/range/unity/arc-flight.png)
 
+### Explore Pebble Beach
+
+With the [Dimple v4 web player](docs/unity.md#explore-pebble-beach), select **Pebble Beach** in the toolbar. **All 18** opens the full course. Pick a number or click anywhere on the map. Switch between **Tee**, **Aerial** and **Green**, or fly between holes. Drag to look, scroll to fly, use WASD to move and Q/E to change height. Escape returns to the paused shot. Course exploration leaves scoring and physics untouched.
+
+[Seventh hole](https://github.com/ichen27/golf-launch-monitor-ios/blob/main/examples/pebble/unity/arc-course.png) · [Course overview](https://github.com/ichen27/golf-launch-monitor-ios/blob/main/examples/pebble/unity/arc-map.png)
+
 ### Inspect the 2019 finish
 
 The [Unity v3 player](docs/unity.md) features a stylized 2019 Tiger Woods swing. Open `#wood-study`, `#iron-study`, `#wedge-study` or `#chip-study` and press Play. Full wedges share the iron action. **Sand wedge · Chip** selects the shorter stroke explicitly. The poses are illustrative. [Half-speed preview](examples/woods-swings.mp4) · [Sources and controls](docs/portrait.md).

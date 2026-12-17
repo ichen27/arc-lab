@@ -8,20 +8,33 @@ In v3 the [2019 Woods player](portrait.md) swings the selected club. Select **Wo
 
 ## Run locally
 
-Use Node 24 and a browser with WebGL 2. Download the [Dimple web player](https://github.com/ichen27/golf-launch-monitor-ios/releases/tag/arc-replay-v3) and extract it beside this checkout. Alternatively [build from the Unity project](https://github.com/ichen27/golf-launch-monitor-ios/blob/main/docs/ARC-LAB.md#unity-replay) and set the path to its `Unity/Builds/range/Build` directory.
+Use Node 24 and a browser with WebGL 2. Download the [Dimple web player](https://github.com/ichen27/golf-launch-monitor-ios/releases/tag/arc-replay-v4) and extract it beside this checkout. Alternatively [build from the Unity project](https://github.com/ichen27/golf-launch-monitor-ios/blob/main/docs/ARC-LAB.md#unity-replay) and set the path to its `Unity/Builds/range/Build` directory.
 
 ```sh
 npm ci
 npm run build
-ARC_UNITY_DIR="$PWD/../arc-replay-v3/Build" npm start
+ARC_UNITY_DIR="$PWD/../arc-replay-v4/Build" npm start
 ```
 
 Open [the replay](http://127.0.0.1:8962/#unity). Without the environment variable the server omits Unity and its extra browser permissions. If Unity fails to start, reload to retry or inspect the Side and Top charts. The portable HTML provides the analysis charts without loading a 3D player. Reload the page to release a loaded player completely.
+
+## Explore Pebble Beach
+
+Start the v4 server above. Select **Pebble Beach** in the toolbar or open [the course](http://127.0.0.1:8962/#pebble). The opening view looks over the seventh hole. Link directly to any hole from `#pebble/1` through `#pebble/18`, or use [the full course map](http://127.0.0.1:8962/#pebble/map).
+
+- Choose **All 18** for a north-up overview. Click a number for the aerial view of that hole, or select any point within the terrain. Drag to pan and scroll or pinch to zoom. In flight the small map shows your position and heading. Select a point on it to move there.
+- Use the hole selector or the arrows to change holes. Choose **Tee**, **Aerial** or **Green**. The compass button faces north. Height is above the current terrain or water.
+- Drag or use arrow keys to look around. Move horizontally with WASD, lower with Q, raise with E and hold Shift for speed. Scroll or pinch to fly along the viewing direction. The on-screen arrows and −/+ also work by touch.
+- Select the back arrow or press Escape to return to Arc Lab. The course camera is separate from the replay camera. Opening the explorer pauses playback and never starts a round, hits a shot or writes a score.
+
+Keep `pebble-v1` and `pebble.png` beside the four player files and earlier markers. The server extracts only dimensions, routes, par and blue-tee yardages from the v4 marker. The matching north-up chart uses two metres per pixel. The browser sends the selected hole and a camera in metres to `ArcReplay.ShowCourse`. Unity renders [Dimple’s course](https://github.com/ichen27/golf-launch-monitor-ios/blob/main/docs/ARC-LAB.md#explore-pebble-beach), with the most detailed terrain, trees and flag around the selected hole. When you fly low near another hole, the player switches detail to it. Outside that area the elevation mesh is coarser. Trees and green contours are illustrative.
+
+The map spans 2,300 × 2,200 metres. It uses USGS 3DEP elevations and data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). The [modified geographic database](https://github.com/ichen27/golf-launch-monitor-ios/blob/main/course/layout.json) is available under ODbL 1.0. See the [input sources and limitations](https://github.com/ichen27/golf-launch-monitor-ios/blob/main/docs/PEBBLE.md#scope-and-evidence). The standalone HTML and earlier web players omit the explorer.
 
 ## Integration and validation
 
 The [browser adapter](../src/replay/unity.js) sends just geometry, the active camera, optional reference and the [pose](../src/replay/unity-pose.js) to the embedded player. No test names, notes, recordings or private model coefficients are sent to Unity. The host still supplies each change in time or shot. Both ball centres use the interpolated sample at that instant. Display trails are limited to 201 points each including the tip. The flight samples that were saved or exported stay intact.
 
-Use only a trusted release directory. [The server](../unity-assets.js) explicitly reads four assets, serves WebAssembly with its MIME type, and changes the URL prefix when the build changes. The browser may cache these files. The Unity build, including its runtime, third-party materials and Dimple artwork, remains separate from Arc Lab’s MIT-licensed code. See [Dimple’s terms and data notes](https://github.com/ichen27/golf-launch-monitor-ios/blob/main/Unity/README.md#data-and-limits).
+Use only a trusted release directory. [The server](../unity-assets.js) loads four runtime files, plus the optional navigation chart and validated route data, serves WebAssembly with its MIME type, and changes the URL prefix when the build changes. The browser may cache these files. The Unity build, including its runtime, third-party materials and Dimple artwork, remains separate from Arc Lab’s MIT-licensed code. See [Dimple’s terms and data notes](https://github.com/ichen27/golf-launch-monitor-ios/blob/main/Unity/README.md#data-and-limits).
 
 Run `npm run ci` to check coordinate conversion, both paths, the longer pinned rollout, the camera, missing data, loading failures and the server allowlist. The unit tests do not require Unity. For an actual player, use [the browser checks](validation.md#unity-replay-checks).
