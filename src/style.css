@@ -2734,3 +2734,471 @@ a {
   font-size: 14px;
   color: #b9c9c6;
 }
+
+/* Course explorer shares the existing Unity player with the shot lab. */
+#explore {
+  color: var(--lime);
+  border-color: #bcf77850;
+  background: #bcf7780a;
+}
+#explore:hover {
+  background: #bcf7781f;
+}
+@media (max-width: 980px) {
+  #explore span {
+    display: none;
+  }
+  #explore {
+    padding: 10px;
+  }
+}
+@media (max-width: 740px) {
+  #explore {
+    padding: 7px;
+  }
+}
+@media (max-width: 400px) {
+  .bar:has(#explore:not([hidden])) .brand img {
+    display: none;
+  }
+}
+body:has(#pebble[open]) {
+  overflow: hidden;
+}
+#pebble {
+  --edge: clamp(12px, 2vw, 28px);
+  --hud: #102027e8;
+  position: fixed;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+  background: #15242b;
+  user-select: none;
+}
+#pebbleStage,
+#fly,
+#holeLabels {
+  position: absolute;
+  inset: 0;
+}
+#fly {
+  cursor: grab;
+  touch-action: none;
+  outline: none;
+}
+#fly:active {
+  cursor: grabbing;
+}
+#pebbleStage:after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  background: linear-gradient(#101e2833, transparent 23%, transparent 70%, #07161166);
+}
+#pebble #studioError,
+#pebble #unityLoad {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  bottom: auto;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+  border-radius: 12px;
+  background: var(--hud);
+}
+#pebble #unityLoad {
+  width: min(310px, 85vw);
+  padding: 20px;
+}
+#pebble #unityProgress {
+  margin-top: 14px;
+}
+#mapFrame {
+  pointer-events: none;
+  position: absolute;
+  overflow: hidden;
+  border-radius: 16px;
+  box-shadow:
+    0 0 0 1px #ffffff29,
+    0 0 0 200vmax #132228;
+}
+#mapFrame svg {
+  width: 100%;
+  height: 100%;
+}
+#selectedRoute {
+  stroke: var(--lime);
+  stroke-width: 2.5;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 1px 2px #102522);
+}
+#mapScale {
+  font-size: 11px;
+  text-align: center;
+  white-space: nowrap;
+  border-bottom: 2px solid #d8e4df;
+  padding-bottom: 3px;
+}
+#holeLabels {
+  pointer-events: none;
+}
+#holeLabels button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 27px;
+  height: 27px;
+  color: #fff;
+  background: var(--hud);
+  border: 1px solid #ffffffab;
+  border-radius: 50%;
+  pointer-events: auto;
+  font-size: 12px;
+  box-shadow: 0 1px 4px #09171466;
+}
+#holeLabels button:hover,
+#holeLabels button[aria-pressed='true'],
+.coastBar button[aria-pressed='true'] {
+  background: var(--lime);
+  border-color: var(--lime);
+  color: #16240e;
+}
+.coastHeader,
+.coastLocation,
+.coastBar > div,
+.coastPad,
+#inset {
+  position: absolute;
+  border: 1px solid #ffffff30;
+  border-radius: 14px;
+  background: var(--hud);
+  box-shadow: 0 3px 14px #0a18202b;
+  backdrop-filter: blur(10px);
+}
+.coastHeader,
+.coastLocation,
+.holePicker,
+.holePicker label,
+.coastBar > div {
+  display: flex;
+  align-items: center;
+}
+.coastHeader,
+.coastLocation {
+  top: var(--edge);
+  padding: 7px;
+  gap: 12px;
+  min-height: 54px;
+}
+.coastHeader {
+  left: var(--edge);
+  padding-right: 16px;
+}
+.coastTitle {
+  display: grid;
+  gap: 2px;
+  padding-right: 16px;
+  border-right: 1px solid #ffffff38;
+}
+.coastTitle strong {
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.45px;
+}
+.coastTitle span {
+  color: #c6d2d3;
+  font-size: 11px;
+}
+.coastHeader button,
+.coastLocation button {
+  width: 34px;
+  height: 34px;
+}
+#leaveCourse,
+.holePicker,
+.coastPad button {
+  background: #ffffff0f;
+}
+#leaveCourse:hover,
+.holePicker button:hover,
+.coastPad button:hover {
+  background: #ffffff25;
+}
+.holePicker {
+  border-radius: 9px;
+}
+.holePicker label {
+  position: relative;
+}
+.holePicker svg {
+  width: 16px;
+}
+.holePicker label svg {
+  position: absolute;
+  right: 4px;
+  pointer-events: none;
+}
+#holeNumber {
+  appearance: none;
+  padding: 8px 23px 8px 4px;
+  color: var(--lime);
+  font-weight: 620;
+  text-align: center;
+}
+#holeNumber option {
+  background: #162328;
+}
+#holeInfo,
+.coastLocation {
+  color: #e4eae9;
+  font-size: 13px;
+}
+.coastLocation {
+  right: var(--edge);
+  gap: 15px;
+  padding-left: 16px;
+}
+#north {
+  width: auto;
+  cursor: pointer;
+  opacity: 1;
+}
+#north svg,
+#showMap[aria-pressed='true'] {
+  color: var(--lime);
+}
+#altitude {
+  border-left: 1px solid #ffffff38;
+  padding-left: 14px;
+}
+#inset {
+  left: var(--edge);
+  bottom: calc(var(--edge) + 12px);
+  width: clamp(165px, 16vw, 246px);
+  overflow: hidden;
+}
+#coastMap {
+  display: block;
+  width: 100%;
+  aspect-ratio: 23 / 22;
+  background-size: 100% 100%;
+  cursor: crosshair;
+}
+#inset span {
+  position: absolute;
+  left: 9px;
+  bottom: 8px;
+  pointer-events: none;
+  font-size: 11px;
+  background: #0c1929bf;
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+.coastBar {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: var(--edge);
+  display: grid;
+  justify-items: center;
+  gap: 11px;
+}
+.coastBar > div {
+  position: static;
+  gap: 4px;
+  padding: 6px;
+}
+.coastBar button {
+  height: 38px;
+  padding: 0 16px;
+}
+#flyHelp {
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 500;
+  text-shadow:
+    0 1px 4px #07130f,
+    0 0 10px #07130f;
+  pointer-events: none;
+}
+.coastPad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 6px;
+  right: var(--edge);
+  bottom: calc(var(--edge) + 12px);
+  touch-action: none;
+}
+.coastPad button {
+  width: 38px;
+  height: 38px;
+  font-size: 19px;
+}
+.coastPad button:active {
+  background: #47723e;
+  color: var(--lime);
+}
+.credit {
+  position: absolute;
+  left: var(--edge);
+  bottom: 7px;
+  font-size: 10px;
+  text-shadow: 0 0 4px #000;
+}
+.credit a {
+  color: white;
+}
+@media (max-width: 890px), (max-height: 530px) {
+  .coastTitle span,
+  #flyHelp {
+    display: none;
+  }
+  .coastHeader,
+  .coastLocation {
+    min-height: 0;
+    gap: 7px;
+    padding: 5px 9px;
+  }
+  .coastHeader {
+    padding-left: 5px;
+  }
+  .coastTitle {
+    padding-right: 9px;
+  }
+  .coastLocation {
+    padding-right: 5px;
+  }
+  .coastBar button {
+    padding: 0 11px;
+    height: 34px;
+  }
+  .coastPad button {
+    width: 33px;
+    height: 33px;
+  }
+  #inset {
+    width: 134px;
+  }
+  #holeLabels button {
+    width: 20px;
+    height: 20px;
+    font-size: 10px;
+  }
+  #inset span {
+    display: none;
+  }
+}
+@media (max-width: 730px) {
+  .coastHeader {
+    right: var(--edge);
+    justify-content: space-between;
+  }
+  .coastLocation {
+    top: calc(var(--edge) + 53px);
+  }
+  .coastTitle {
+    margin-right: auto;
+    border: 0;
+    padding: 0;
+  }
+  .coastBar {
+    bottom: 30px;
+  }
+  #inset,
+  .coastPad {
+    bottom: 92px;
+  }
+  .coastBar button {
+    padding: 0 12px;
+    gap: 5px;
+  }
+  .coastBar svg {
+    width: 15px;
+  }
+  #altitude {
+    padding-left: 8px;
+  }
+}
+@media (max-width: 480px) {
+  .coastTitle strong {
+    font-size: 14px;
+  }
+  .holePicker button {
+    width: 27px;
+  }
+  #holeNumber {
+    font-size: 13px;
+  }
+  #holeInfo {
+    position: absolute;
+    top: 53px;
+    left: 0;
+    border-radius: 10px;
+    background: var(--hud);
+    padding: 14px 10px;
+    font-size: 12px;
+  }
+  .coastBar button {
+    padding: 0 9px;
+  }
+  .coastPad button {
+    width: 38px;
+    height: 38px;
+  }
+}
+@media (max-width: 370px) {
+  #holeLabels button {
+    width: 17px;
+    height: 17px;
+    font-size: 9px;
+  }
+  .coastBar button {
+    padding: 0 13px;
+  }
+  .coastBar svg {
+    display: none;
+  }
+  .coastTitle strong {
+    font-size: 12px;
+  }
+}
+@media (max-height: 530px) {
+  .coastTitle,
+  #courseBearing {
+    display: none;
+  }
+  .coastBar {
+    bottom: 16px;
+  }
+  .coastPad,
+  #inset {
+    bottom: 28px;
+  }
+  #inset {
+    width: 104px;
+  }
+  .coastBar button {
+    padding: 0 9px;
+  }
+}
+@media (max-height: 530px) and (max-width: 650px) {
+  .coastHeader {
+    right: auto;
+  }
+  .coastLocation {
+    top: var(--edge);
+  }
+  #holeInfo,
+  .coastBar svg {
+    display: none;
+  }
+  .coastBar button {
+    padding: 0 8px;
+  }
+}

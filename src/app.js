@@ -2,6 +2,14 @@ import { engineSummary, windLabel } from './engine-summary.js'
 import {
   createElement,
   BookOpen,
+  Map as MapIcon,
+  ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
+  Navigation,
+  MapPin,
+  Flag,
+  Plane,
   Library,
   BookmarkPlus,
   Upload,
@@ -42,6 +50,14 @@ import { csv } from './export.js'
 const $ = (id) => document.getElementById(id)
 const icons = {
   library: Library,
+  map: MapIcon,
+  back: ArrowLeft,
+  left: ChevronLeft,
+  right: ChevronRight,
+  compass: Navigation,
+  location: MapPin,
+  flag: Flag,
+  plane: Plane,
   save: BookmarkPlus,
   import: Upload,
   route: Route,
@@ -617,13 +633,8 @@ for (const el of $('tabs').children)
       $(item.dataset.panel).hidden = item !== el
     }
   }
-function setView(next) {
-  studio?.leavePortrait()
-  const wasInspecting = inspect
-  const wasStudio = inStudio()
-  const isStudio = next === 'Studio'
-  $('studioError').hidden = true
-  if (isStudio && !studio) {
+function ensureStudio() {
+  if (!studio) {
     try {
       studio = createStudio($('course'), () => play(false), pause)
     } catch (error) {
@@ -632,6 +643,15 @@ function setView(next) {
       return
     }
   }
+  return studio
+}
+function setView(next) {
+  studio?.leavePortrait()
+  const wasInspecting = inspect
+  const wasStudio = inStudio()
+  const isStudio = next === 'Studio'
+  $('studioError').hidden = true
+  if (isStudio && !ensureStudio()) return
   inspect = next === 'Impact'
   if (!inspect) view = next
   for (const item of $('views').children)
@@ -752,8 +772,35 @@ $('seeImpact').onclick = () => {
   setView('Impact')
   $('display').scrollIntoView({ block: 'start' })
 }
+const courseLink = /^#pebble(?:\/(map|[1-9]|1[0-8]))?$/
+let previousHash
+$('explore').hidden = !globalThis.ARC_PEBBLE
+$('explore').onclick = () => {
+  previousHash = location.hash
+  history.replaceState(null, '', '#pebble')
+  route()
+}
+function returnFromCourse() {
+  if (courseLink.test(location.hash)) {
+    history.replaceState(null, '', previousHash || location.pathname + location.search)
+    if (previousHash === undefined || (!shot && !pending && $('warning').hidden)) route()
+  }
+  previousHash = undefined
+}
 async function route() {
   const hash = location.hash
+  const course = hash.match(courseLink)
+  if (course && globalThis.ARC_PEBBLE) {
+    ensureStudio()?.explore(Number(course[1]) || 7, course[1] === 'map', returnFromCourse)
+    return
+  }
+  studio?.leaveCourse()
+  if (course) {
+    selectMode(false)
+    $('studioError').hidden = false
+    $('studioError').textContent = 'Exploring Pebble Beach requires the Unity v4 player.'
+    return
+  }
   if (hash === '#engine' && globalThis.DimpleEngine) {
     if (library.active()) $('leaveTest').click()
     predicting = hasModel
@@ -851,6 +898,7 @@ $('notes').onclick = (e) => {
   if (e.target === $('notes')) $('notes').close()
 }
 document.onkeydown = (e) => {
+  if ($('pebble').open) return
   if (e.key === 'Escape' && document.body.classList.contains('expanded')) $('expand').click()
   if (
     e.code === 'Space' &&

@@ -1,3 +1,4 @@
+import { createExplorer } from './explorer.js'
 import { spinComparison } from '../comparison.js'
 import { PerspectiveCamera } from 'three'
 import { sample, foot, mph, yard } from '../physics.js'
@@ -12,7 +13,9 @@ export function createStudio(canvas, onSpace, pause) {
   const camera = new PerspectiveCamera(41, 1, 0.012, 3900)
   const drawReference = referenceTrail($('referenceTrail'))
   const rig = new CameraRig()
-  const unity = createUnityReplay(() => draw(time))
+  let explorer
+  const exploring = () => $('pebble').open
+  const unity = createUnityReplay(() => (exploring() ? explorer.draw() : draw(time)))
   let shot,
     motionSource,
     pinned,
@@ -59,7 +62,7 @@ export function createStudio(canvas, onSpace, pause) {
       rig.mode === 'Free' ? 'WASD · Q/E · Shift' : 'Drag to orbit · Scroll to zoom'
   }
   function render() {
-    if (!active || !shot || !canvas.clientWidth || !canvas.clientHeight) return
+    if (exploring() || !active || !shot || !canvas.clientWidth || !canvas.clientHeight) return
     rig.update(shot, time, camera.aspect)
     if (inspecting()) {
       $('locator').hidden = $('pathKey').hidden = $('referenceTrail').hidden = true
@@ -179,6 +182,19 @@ export function createStudio(canvas, onSpace, pause) {
   return {
     showPortrait,
     leavePortrait,
+    explore(hole, overview, onClose) {
+      pause()
+      stop()
+      explorer ??= createExplorer(unity, () => {
+        unity.visible(active)
+        onClose()
+      })
+      explorer.open(hole, overview)
+      unity.visible(true)
+    },
+    leaveCourse() {
+      explorer?.close()
+    },
     selectCamera(mode) {
       rig.select(mode)
       sync()
@@ -218,7 +234,7 @@ export function createStudio(canvas, onSpace, pause) {
     },
     visible(value) {
       active = value
-      unity.visible(value)
+      unity.visible(value || exploring())
       if (!active) stop()
       else resize()
     },
