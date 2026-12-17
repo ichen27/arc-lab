@@ -3,6 +3,7 @@ import {
   createElement,
   BookOpen,
   Map as MapIcon,
+  Ruler,
   ArrowLeft,
   ChevronLeft,
   ChevronRight,
@@ -51,6 +52,7 @@ const $ = (id) => document.getElementById(id)
 const icons = {
   library: Library,
   map: MapIcon,
+  ruler: Ruler,
   back: ArrowLeft,
   left: ChevronLeft,
   right: ChevronRight,

@@ -261,8 +261,15 @@ export function bindControls(canvas, rig, render, sync, onSpace, canFly = () => 
       dy = e.clientY - pt.y
     pt.x = e.clientX
     pt.y = e.clientY
-    if (before) rig.dolly((before - separation()) * 0.007)
-    else {
+    if (before) {
+      const [a, b] = touches.values()
+      const bounds = canvas.getBoundingClientRect()
+      rig.dolly(
+        (before - separation()) * 0.007,
+        (a.x + b.x) / 2 - bounds.left,
+        (a.y + b.y) / 2 - bounds.top,
+      )
+    } else {
       const locked = rig.lock
       rig.turn(dx * 0.005, dy * 0.005)
       if (locked) sync()

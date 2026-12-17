@@ -20,7 +20,7 @@ Save [arc-lab.html](examples/arc-lab.html) with GitHub’s Download raw file but
 
 ### Explore Dimple’s maps
 
-With the [Dimple v5 web player](docs/unity.md#run-locally), open **Explore maps**. Switch locations using the map name in the upper left.
+With the [Dimple v6 web player](docs/unity.md#run-locally), open **Explore maps**. Switch locations using the map name in the upper left.
 
 | Map | What to explore | Local link |
 | --- | --- | --- |
@@ -29,6 +29,8 @@ With the [Dimple v5 web player](docs/unity.md#run-locally), open **Explore maps*
 | Closest to the Pin | Ten targets from 50 to 300 yards | [Target map](http://127.0.0.1:8962/#pins/map) |
 
 Select **Map** or **All 18** and click a distance, hole number or any point on the terrain. Switch between **Tee**, **Aerial** and **Green**. Drag to look, scroll to fly, use WASD to move and Q/E to change height. Escape returns to the paused shot. Exploration leaves scoring and physics untouched.
+
+**Aerial** centers the selected flag. Its label gives the modeled horizontal distance from the tee and the elevation change in feet. Pebble Beach also shows the [2026 blue scorecard](https://www.pebblebeach.com/content/uploads/PebbleBeach-Scorecard.pdf) in the header. Choose the ruler in the overhead view to [measure a layup](docs/unity.md#measure-distances) on any of the three maps.
 
 [Seventh hole](https://github.com/ichen27/golf-launch-monitor-ios/blob/main/examples/pebble/unity/arc-course.png) · [Course overview](https://github.com/ichen27/golf-launch-monitor-ios/blob/main/examples/pebble/unity/arc-map.png)
 

@@ -3350,3 +3350,115 @@ body:has(#pebble[open]) {
     bottom: 76px;
   }
 }
+
+/* The locator is projected by the player from the top of the flagstick.
+   The physical flag remains the same size in every view. */
+#pinReading,
+#layupReading {
+  position: absolute;
+  background: var(--hud);
+  color: #fff;
+  font-size: 12px;
+  pointer-events: none;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 9px;
+  padding: 7px 10px;
+  box-shadow: 0 1px 5px #09171442;
+  border: 1px solid #ffffff40;
+  transform: translate(-50%, calc(-100% - 26px));
+}
+#pinReading strong {
+  font-weight: 620;
+  color: var(--lime);
+}
+#pinReading::after {
+  position: absolute;
+  top: 100%;
+  left: calc(50% - 0.5px);
+  width: 1px;
+  height: 22px;
+  background: white;
+  content: '';
+  box-shadow: 0 1px 2px #16231b;
+}
+#pinGuide[aria-pressed='true'],
+#measureMap[aria-pressed='true'] {
+  color: var(--lime);
+  background: #bcf77818;
+}
+#fly.measuring {
+  cursor: crosshair;
+}
+#layupPoint {
+  width: 13px;
+  height: 13px;
+  background: var(--lime);
+  border: 2px solid #182218;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #fff;
+}
+#layupPoint,
+#layupReading {
+  pointer-events: none;
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+#layupRoute {
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+  fill: none;
+  filter: drop-shadow(0 1px 1px #102522);
+}
+#pebble:has(.measuring) #holeLabels button {
+  opacity: 0.6;
+}
+@media (max-width: 960px) {
+  .coastLocation {
+    gap: 5px;
+    padding-left: 9px;
+  }
+  #pinGuide,
+  #measureMap {
+    width: 30px;
+  }
+}
+@media (max-height: 530px), (max-width: 570px) {
+  #pinReading {
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+  .coastLocation {
+    gap: 3px;
+  }
+  #courseBearing {
+    display: none;
+  }
+}
+@media (max-width: 370px) {
+  #altitude {
+    padding-left: 4px;
+  }
+  .coastLocation {
+    padding-left: 5px;
+  }
+  #showMap,
+  #pinGuide,
+  #measureMap {
+    width: 25px;
+  }
+}
+/* On Pebble, a number sits partway down a fairway. Measure the tap
+   underneath it. Practice yardage buttons snap to the actual flag. */
+#pebble[data-scene='pebble']:has(.measuring) #holeLabels button {
+  pointer-events: none;
+}
+@media (max-width: 890px), (max-height: 530px) {
+  #pebble[data-scene='pebble'] #mapLocation {
+    display: block;
+    font-size: 10px;
+  }
+}

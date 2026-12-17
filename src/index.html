@@ -478,9 +478,13 @@
       <div id="mapFrame" hidden aria-hidden="true">
         <svg viewBox="0 0 2300 2200" preserveAspectRatio="none">
           <polyline id="selectedRoute" vector-effect="non-scaling-stroke" />
+          <polyline id="layupRoute" vector-effect="non-scaling-stroke" />
         </svg>
       </div>
       <div id="holeLabels"></div>
+      <div id="pinReading" hidden><span></span><strong></strong></div>
+      <div id="layupPoint" hidden></div>
+      <output id="layupReading" hidden></output>
       <div class="coastHeader">
         <button id="leaveCourse" title="Back to Arc Lab (Esc)" aria-label="Back to Arc Lab">
           <i data-icon="back"></i>
@@ -512,6 +516,24 @@
         </button>
         <span id="mapScale" hidden></span>
         <span id="altitude" title="Camera height above terrain"></span>
+        <button
+          id="pinGuide"
+          aria-label="Show modeled tee-to-pin distance and elevation"
+          title="Tee to pin · modeled horizontal distance and elevation change"
+          aria-pressed="true"
+          hidden
+        >
+          <i data-icon="flag"></i>
+        </button>
+        <button
+          id="measureMap"
+          aria-label="Measure from tee and to pin"
+          title="Measure from tee and to pin"
+          aria-pressed="false"
+          hidden
+        >
+          <i data-icon="ruler"></i>
+        </button>
         <button id="showMap" aria-label="Toggle minimap" title="Toggle minimap" aria-pressed="true">
           <i data-icon="map"></i>
         </button>
