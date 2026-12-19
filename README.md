@@ -1,20 +1,45 @@
 # Arc Lab
 
-Move the strike on a clubface, change the delivery angles or edit ball launch directly and see where the ball lands. Pin one shot, change a single setting, then compare both paths and export the samples. Arc Lab runs locally in a browser and needs no camera, account or server-side calculation.
+Arc Lab is a browser-based golf physics lab and replay viewer for [Dimple](https://github.com/ichen27/golf-launch-monitor-ios). Move a strike across the clubface, change the wind or swap flight solvers. Pin the original shot to see where the paths diverge and how much of the difference comes after the first bounce.
 
-**[Download the standalone playground](https://github.com/ichen27/arc-lab/raw/refs/heads/main/examples/arc-lab.html)** · [How the physics works](docs/model.md) · [Comparison data](examples/no-lift.csv)
+**[Download the standalone app](https://github.com/ichen27/arc-lab/raw/refs/heads/main/examples/arc-lab.html)** · [Import a Dimple shot](#replay-a-dimple-export) · [Set up Unity](docs/unity.md#run-locally) · [Physics model](docs/model.md) · [Validation](docs/validation.md)
 
-![A golfer at address before a 7 iron replay in Arc Lab](examples/studio.png)
-
-[Shared Dimple engine](docs/tests.md#shared-dimple-engine) · Replay exported Physics Lab tests or configure swing, club, flight and turf experiments on the private server.
+![Centered and 20 mm toe strikes on the same seven-iron delivery](examples/strike.png)
 
 ## Try it
 
-Save [arc-lab.html](examples/arc-lab.html) with GitHub’s Download raw file button. Open the saved file in a modern browser. The script, typeface and graphics are included.
+Save [arc-lab.html](examples/arc-lab.html) with GitHub’s **Download raw file** button and open it locally. The file includes its scripts, graphics and typeface. No camera, account or network connection is needed to run the simulation.
 
-### Replay the same shot in Unity
+1. Choose **Club impact** and pin the centered **7 Iron · Example**. The simulated carry is **191.7 yd**.
+2. Drag the strike **20 mm toward the toe**. For an exact offset, focus the clubface, press Home, then press the left arrow 20 times. All other inputs stay fixed.
+3. Carry drops to **186.0 yd** in this model. Switch to **Top** to compare the curves. **Save test** preserves both paths. [Download the comparison CSV](examples/strike.csv).
 
-[Dimple’s Unity range](docs/unity.md) is the only 3D player. With the Unity build installed, open **Unity** to see a shot. Saved comparisons open at the apex and **Play** starts from address. A private server with a [prediction model](docs/predictions.md) opens the interactive simulator by default. It accepts any supported launch or club delivery. The comparison shows three simulated paths and a separate landing estimate. A server with only a paired Dimple archive opens its first comparison. The portable HTML and servers without Unity offer Side, Top and impact analysis charts.
+| Setup | What you can do |
+| --- | --- |
+| [Standalone HTML](examples/arc-lab.html) or [local server](#run-from-source) | Edit club delivery or launch, compare Side and Top views, test weather and turf, save shots locally, import JSON and export CSV. |
+| [Local server with Dimple’s Unity v6 player](docs/unity.md#run-locally) | Scrub a 3D swing from address to rest, follow multiple paths and explore three maps. The downloadable player is separate from the HTML. |
+| [Optional private server](docs/tests.md#optional-private-server) | Browse a personal archive. With the corresponding models and engine bundle, edit [Physics Lab](docs/tests.md#shared-dimple-engine) experiments or generate [predictions](docs/predictions.md). Personal shots and fitted models stay outside this repository. |
+
+## Replay a Dimple export
+
+Download [a synthetic Dimple range shot](https://github.com/ichen27/golf-launch-monitor-ios/blob/main/examples/arc-lab/range-replay.json). Choose **Tests → Import JSON** and select `range-replay.json`. Look for **Range · #1**. The saved path carries **100.4 yd** and finishes at **103.7 yd**. [Reproduce the export](https://github.com/ichen27/golf-launch-monitor-ios/blob/main/docs/ARC-LAB.md#try-a-synthetic-saved-shot) or use **Export test** in [Dimple’s Physics Lab](https://github.com/ichen27/golf-launch-monitor-ios/blob/main/docs/ENGINE.md) to bring in a different shot.
+
+Arc Lab replays the supplied samples, including first landing and rollout. Save a copy before changing the inputs if you want to compare versions. The [test library](docs/tests.md#import-dimple-results) also accepts paired offline replays. Use the colors below when the export includes all three paths.
+
+| Paired comparison | What it shows |
+| --- | --- |
+| Blue | Dimple’s offline launch and spin estimates through the flight model |
+| Green | The same speed and launch angles with TrackMan spin rate and axis |
+| Dashed orange | All five TrackMan launch inputs through the same flight model |
+| Diamond | TrackMan’s reported virtual landing |
+
+Compare blue with green to isolate sensitivity to spin. Compare orange with the diamond to see how the two flight models differ given the same launch. The three curves are simulations. The diamond is a virtual reference. In [prediction mode](docs/predictions.md) a model estimates the comparison values and landing instead. Neither comparison establishes live camera accuracy.
+
+## Unity replay and maps
+
+With the [Unity player installed](docs/unity.md), select **Unity**. Saved comparisons open at the apex. Press **Play** to start from address. Jump to **Landing** to compare first contact, then **Rest** to include roll. Changing cameras leaves the saved trajectories intact.
+
+![A golfer at address before a seven-iron replay in Unity](examples/studio.png)
 
 [View a seven iron at address](https://github.com/ichen27/golf-launch-monitor-ios/blob/main/examples/range/unity/arc-address.png) · [Compare the two ball paths](https://github.com/ichen27/golf-launch-monitor-ios/blob/main/examples/range/unity/arc-flight.png)
 
@@ -34,17 +59,9 @@ Select **Map** or **All 18** and click a distance, hole number or any point on t
 
 [Seventh hole](https://github.com/ichen27/golf-launch-monitor-ios/blob/main/examples/pebble/unity/arc-course.png) · [Course overview](https://github.com/ichen27/golf-launch-monitor-ios/blob/main/examples/pebble/unity/arc-map.png)
 
-### Inspect the 2019 finish
+### Compare full swings and chips
 
-The [Unity v3 player](docs/unity.md) features a stylized 2019 Tiger Woods swing. Open `#wood-study`, `#iron-study`, `#wedge-study` or `#chip-study` and press Play. Full wedges share the iron action. **Sand wedge · Chip** selects the shorter stroke explicitly. The poses are illustrative. [Half-speed preview](examples/woods-swings.mp4) · [Sources and controls](docs/portrait.md).
-
-### Save and revisit tests
-
-Pin a shot, change one variable and choose **Save test**. Add a name and notes. **Tests → Saved** restores both paths and inputs, even after reloading. Use **Restore** to discard edits or save a separate copy. Open **Examples** for eight experiments, or **Strikes** to compare the distribution of 300,000 simulated contacts.
-
-The portable app stores tests in the current browser. Use JSON to transfer them. Try importing [a seven-iron comparison](examples/opposite-curves.json). The [test library guide](docs/tests.md) explains Dimple imports, the optional single-owner server and how original paths stay separate from edits.
-
-![The test library with synthetic comparisons](examples/tests.png)
+The [animated golfer](docs/portrait.md) introduced in Unity player v3 uses hand-authored poses inspired by Tiger Woods in 2019. Open `#wood-study`, `#iron-study`, `#wedge-study` or `#chip-study` and press Play. Full wedges share the iron action. **Sand wedge · Chip** selects the shorter stroke explicitly. The animation illustrates timing and does not reconstruct the golfer who hit an imported shot. [Half-speed preview](examples/woods-swings.mp4) · [Sources and controls](docs/portrait.md).
 
 ### Watch a swing in 3D
 
@@ -64,15 +81,19 @@ The **Ball launch** inputs also work with 3D replay at `#studio-launch`. Setting
 
 ![Following the 7 iron at the apex of the shot](examples/chase.png)
 
-### Explore club impact
+## Save and revisit tests
 
-Choose **Club impact** or append `#impact` to the app URL. Pin the 7 iron example. Drag the strike point toward the toe or use the arrow keys in 1 mm steps. Home recenters it. Try a 20 mm toe strike and compare the lime marker with the original blue one. Estimated carry changes from 191.7 to 186.0 yards. The inputs match except for the strike location.
+Pin a shot, change one variable and choose **Save test**. Add a name and notes. **Tests → Saved** restores both paths and inputs, even after reloading. Use **Restore** to discard edits or save a separate copy. Open **Examples** for eight experiments, or **Strikes** to compare the distribution of 300,000 simulated contacts.
 
-![Comparing a 20 mm toe strike with a centered 7 iron in the two delivery diagrams](examples/strike.png)
+The portable app stores tests in the current browser. Use JSON to transfer them. Try importing [a seven-iron comparison](examples/opposite-curves.json). The [test library guide](docs/tests.md) explains Dimple imports, the optional single-owner server and how original paths stay separate from edits.
 
-Recenter, then set face angle to +2° and club path to +5°. The face points right of target and sits 3° closed to the path. Switch to **Top** to compare the two trajectories. Return to **Impact** to change attack angle or dynamic loft. The diagrams show delivery and calculated launch. The spin, ball speed and distances are model estimates. Arc Lab has no sensors.
+![The test library with synthetic comparisons](examples/tests.png)
 
-### Experiment with ball flight
+## Explore club impact
+
+Choose **Club impact** or append `#impact` to the app URL. Recenter the strike, then set face angle to +2° and club path to +5°. The face points right of target and sits 3° closed to the path. Switch to **Top** to compare the two trajectories. Return to **Impact** to change attack angle or dynamic loft. The diagrams show delivery and calculated launch. The spin, ball speed and distances are model estimates. Arc Lab has no sensors.
+
+## Experiment with ball flight
 
 Select **Ball launch** and Reset. The two modes share wind, surface, physics and the pinned shot. Each keeps its own inputs until reset.
 
@@ -101,13 +122,15 @@ Open [the local app](http://127.0.0.1:8962). The server reads built files at sta
 
 ## Status and limits
 
-The playground simulates one regulation ball over level ground using public example coefficients. The club presets are illustrative. The standard ground response approximates one bounce and roll. Try [atmosphere and wind shear](docs/weather.md) in Conditions and [experimental turf](docs/ground.md) in Physics for repeated impacts, spin and skid. High winds and extreme force settings are experiments. Agreement between solvers does not verify real landing accuracy. See the [model and input conventions](docs/model.md) and [validation notes](docs/validation.md).
+The public solvers simulate a regulation ball over level ground using illustrative coefficients. The Unity map explorer shows terrain and elevation separately. Flying over a slope leaves the replay surface level. The standard ground response approximates one bounce and roll. Try [atmosphere and wind shear](docs/weather.md) in Conditions and [experimental turf](docs/ground.md) in Physics for repeated impacts, spin and skid. High winds and extreme force settings are experiments. Agreement between solvers does not verify real landing accuracy. See the [model and input conventions](docs/model.md) and [validation notes](docs/validation.md).
 
 ## Files
 
 | Artifact | Contents |
 | --- | --- |
 | [Standalone HTML](examples/arc-lab.html) | One-file offline app with dependency notices |
+| [Seven-iron JSON](examples/opposite-curves.json) | Two simulated shots that curve in opposite directions and land within two inches of each other |
+| [Unity v6 player](https://github.com/ichen27/golf-launch-monitor-ios/releases/tag/arc-replay-v6) | WebGL replay and map assets for the local server |
 | [Desktop](examples/arc-lab.png) and [phone](examples/phone.png) | Browser screenshots of the default shot |
 | [3D setup](examples/studio.png), [flight](examples/chase.png) and [mobile free roam](examples/roam.png) | Camera and timeline examples for the 7 iron |
 | [2019 sculpture](examples/woods-2019.glb) · [Unity preview](examples/woods-2019.png) · [source](src/portrait/) | Static model, unrigged, dimensions in metres |
@@ -128,4 +151,4 @@ Open an issue with your browser version, launch parameters, expected result and 
 
 ## Credits and license
 
-Project code is [MIT licensed](LICENSE). Arc Lab implements the public [SwingScope flight model](https://github.com/ichen27/golf-launch-monitor-ios/blob/b877b4e/docs/RESEARCH.md#flight-model) and compares it with [cannon-es](https://github.com/pmndrs/cannon-es). Unity renders the 3D replay. [Three.js](https://github.com/mrdoob/three.js) supplies camera math, procedural poses and the static model exporter. The app uses [Lucide](https://lucide.dev) icons and [Inter](https://rsms.me/inter/). See [third-party notices](NOTICE.txt).
+Project code is [MIT licensed](LICENSE). Arc Lab implements the public [Dimple flight model (SwingScope)](https://github.com/ichen27/golf-launch-monitor-ios/blob/b877b4e/docs/RESEARCH.md#flight-model) and compares it with [cannon-es](https://github.com/pmndrs/cannon-es). Unity renders the 3D replay. [Three.js](https://github.com/mrdoob/three.js) supplies camera math, procedural poses and the static model exporter. The app uses [Lucide](https://lucide.dev) icons and [Inter](https://rsms.me/inter/). See [third-party notices](NOTICE.txt).
