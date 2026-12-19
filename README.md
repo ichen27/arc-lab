@@ -2,7 +2,7 @@
 
 Arc Lab is a browser-based golf physics lab and replay viewer for [Dimple](https://github.com/ichen27/golf-launch-monitor-ios). Move a strike across the clubface, change the wind or swap flight solvers. Pin the original shot to see where the paths diverge and how much of the difference comes after the first bounce.
 
-**[Download the standalone app](https://github.com/ichen27/arc-lab/raw/refs/heads/main/examples/arc-lab.html)** · [Import a Dimple shot](#replay-a-dimple-export) · [Set up Unity](docs/unity.md#run-locally) · [Physics model](docs/model.md) · [Validation](docs/validation.md)
+**[Download the standalone app](https://github.com/ichen27/arc-lab/raw/refs/heads/main/examples/arc-lab.html)** · [Import a Dimple shot](#replay-a-dimple-export) · [Omniverse videos](#from-arc-lab-physics-to-omniverse) · [Set up Unity](docs/unity.md#run-locally) · [Physics model](docs/model.md) · [Validation](docs/validation.md)
 
 ![Centered and 20 mm toe strikes on the same seven-iron delivery](examples/strike.png)
 
@@ -34,6 +34,24 @@ Arc Lab replays the supplied samples, including first landing and rollout. Save 
 | Diamond | TrackMan’s reported virtual landing |
 
 Compare blue with green to isolate sensitivity to spin. Compare orange with the diamond to see how the two flight models differ given the same launch. The three curves are simulations. The diamond is a virtual reference. In [prediction mode](docs/predictions.md) a model estimates the comparison values and landing instead. Neither comparison establishes live camera accuracy.
+
+## From Arc Lab physics to Omniverse
+
+Arc Lab calculates what happens after contact. Dimple’s camera research asks what a phone could see at that moment. In the [seven-iron experiment](https://github.com/ichen27/golf-launch-monitor-ios/blob/5fb5d89f0a9a9aff82860af0f0e63f1c5f829090/docs/FAIRWAY-DIVOT.md), a moving clubface supplies the impact inputs. The solver computes launch, spin and flight, then follows first bounce, skid and roll. The experiment saves those positions in OpenUSD for Omniverse RTX to render. The browser player here uses Unity.
+
+**How would a camera see a strike?** This earlier rendering test plays the same driver strike, seven-iron strike and whiff in two simulated cameras. Dimple is on the left and RTX on the right. The colored masks show the visible parts of the ball, clubhead and shaft.
+
+[![Dimple and Omniverse comparison in slow motion, including a driver whiff](https://raw.githubusercontent.com/ichen27/golf-launch-monitor-ios/main/examples/omniverse/rtx-review.gif)](https://raw.githubusercontent.com/ichen27/golf-launch-monitor-ios/main/examples/omniverse/rtx-review.mp4)
+
+[Watch the impact comparison · 12 s](https://raw.githubusercontent.com/ichen27/golf-launch-monitor-ios/main/examples/omniverse/rtx-review.mp4) · [Full-swing RTX review · 18 s](https://raw.githubusercontent.com/ichen27/golf-launch-monitor-ios/main/examples/omniverse/rtx/review.mp4)
+
+**Can a detector tell a practice swing from a strike?** In this Omniverse training example, a pitching wedge passes a ball, then hits another. Follow the yellow ball across Behind, Trail and Lead, left to right.
+
+[![Two synchronized attempts seen by three simulated training cameras](https://raw.githubusercontent.com/ichen27/golf-launch-monitor-ios/main/examples/omniverse/training/address.gif)](https://raw.githubusercontent.com/ichen27/golf-launch-monitor-ios/main/examples/omniverse/training/address.mp4)
+
+[Watch both attempts · 14 s](https://raw.githubusercontent.com/ichen27/golf-launch-monitor-ios/main/examples/omniverse/training/address.mp4) · [See the same attempts with extra obstruction](https://raw.githubusercontent.com/ichen27/golf-launch-monitor-ios/main/examples/omniverse/training/cover.mp4) · [Dimple’s gallery, training results and credits](https://github.com/ichen27/golf-launch-monitor-ios/tree/main/examples/omniverse)
+
+The experimental detector trained on synthetic image sequences. It struggled on saved phone video. Its predictions have no role in Arc Lab’s trajectories or the iPhone app’s scoring.
 
 ## Unity replay and maps
 
