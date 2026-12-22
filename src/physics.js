@@ -1,16 +1,13 @@
 import { World, Body, Vec3 } from 'cannon-es'
+import { aeroAcceleration, aeroScale, golfAero } from '../packages/physics/air.js'
+import { ballRadius, ballMass, mph, rad, yard } from '../packages/physics/equipment.js'
 
 // SI internally. The local frame is down the initial launch line, right and up.
 // Rotate into the target frame when recording samples. Angles in degrees.
-export const yard = 0.9144,
-  foot = 0.3048,
-  mph = 0.44704,
-  rad = Math.PI / 180
-export const ballRadius = 0.021335,
-  ballMass = 0.04593
+export { ballRadius, ballMass, mph, rad, yard }
+export const foot = 0.3048
 const R = ballRadius,
-  M = ballMass,
-  K = (0.5 * 1.184 * Math.PI * R * R) / M
+  M = ballMass
 export const clubs = {
   Driver: [158, 12, 2650],
   '3 Wood': [145, 13, 3400],
@@ -69,13 +66,14 @@ function check(input) {
     throw RangeError('Invalid simulation mode')
 }
 
-// Public default coefficients from the SwingScope flight study. No fitted weights.
-function forces(
-  params,
-  air,
-  [dragBase, dragSpin, dragSlow, liftSpin, liftLimit] = [0.21, 0.18, 0.1, 1.6, 3],
-) {
-  const scale = air ? K * (air.density / 1.184) : K
+// Adapt the saved study controls to the shared SI force law.
+function forces(params, air, coefficients) {
+  let aero = golfAero
+  if (coefficients) {
+    const [dragBase, dragSpin, dragSlow, liftSpin, liftLimit] = coefficients
+    aero = { ...golfAero, dragBase, dragSpin, dragSlow, liftSpin, liftLimit }
+  }
+  const scale = aeroScale(M, R, air?.density)
   const { axis, loft, spin, wind, bearing, direction, drag, lift, decay } = params
   const tilt = axis * rad,
     pitch = loft * rad,
@@ -87,17 +85,9 @@ function forces(
     c = Math.sin(tilt) * Math.cos(pitch)
   return ([vx, vy, z], t, height) => {
     const factor = air ? air.windFactor(Math.max(0, height)) : 1
-    const x = vx - wx * factor,
-      y = vy - wy * factor,
-      u = Math.max(1e-7, Math.hypot(x, y, z))
-    const ratio = Math.min(0.6, (((spin * Math.PI) / 30) * R * Math.exp((-decay * t) / 100)) / u)
-    const cd = ((dragBase + dragSpin * ratio + dragSlow / (1 + (u / 28) ** 6)) * drag) / 100
-    const cl = (((liftSpin * ratio) / (1 + liftLimit * ratio)) * lift) / 100
-    return [
-      cl * (b * z - c * y) - cd * x,
-      cl * (c * x - a * z) - cd * y,
-      cl * (a * y - b * x) - cd * z,
-    ].map((n) => n * scale * u)
+    const relative = [vx - wx * factor, vy - wy * factor, z]
+    const rimSpeed = ((spin * Math.PI) / 30) * R * Math.exp((-decay * t) / 100)
+    return aeroAcceleration(aero, relative, [a, b, c], rimSpeed, scale, drag, lift)
   }
 }
 
