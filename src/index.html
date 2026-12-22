@@ -619,7 +619,25 @@
             </select>
           </label>
         </div>
-        <div class="airPairs">
+        <div id="studyControls" class="airPairs" hidden>
+          <label
+            >Change in study
+            <select id="studyStage">
+              <option value="all">All stages</option>
+              <option value="impact" id="studyImpact">Club impact only</option>
+              <option value="air">Flight only</option>
+              <option value="ground">First bounce only</option>
+            </select>
+          </label>
+          <label id="studyBaseLabel"
+            >Baseline air
+            <select id="studyBaseline">
+              <option value="standard">Standard</option>
+              <option value="prior">Prior calibration</option>
+            </select>
+          </label>
+        </div>
+        <div id="materialBarrierFields" class="airPairs">
           <label
             >Barrier<select id="materialBarrier">
               <option value="open">Open space</option>
@@ -656,7 +674,7 @@
           </thead>
           <tbody aria-live="polite"></tbody>
         </table>
-        <p class="tip">
+        <p class="tip" id="materialTip">
           Illustrative settings. Foam and contact properties are unmeasured. Negative positions are
           behind the tee.
         </p>

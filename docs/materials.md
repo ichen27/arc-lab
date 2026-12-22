@@ -53,9 +53,38 @@ The arm runs from the center of mass to the actual strike. Depth is the normal d
 
 The [impulse solve](../packages/physics/head.js) assumes zero incoming head rotation, no shaft work and a single contact. The same impulse generates opposite changes of momentum and torques on both bodies. Sliding uses a friction-limited fraction of the sticking impulse. For a near-elastic eccentric collision, the requested rebound may add energy. In that case the solver reduces restitution, recomputes the impulse, and records both `requestedRestitution` and `restitution`. The predicted twist is an instantaneous response. Measuring inertia, impact location and club motion is still necessary to validate it. The editor and the standard scene use the effective mass setting.
 
-To test a different golf flight calibration, import `golfWithAero` from the same engine and pass `ball: golfWithAero(values)`. Use exactly five numeric fields. The input limits are 0–1 for `dragBase` (strictly positive) and `dragSlow`, 0–2 for `dragSpin`, 0–8 for `liftSpin` and 0–20 for `liftLimit`. These are validation limits. Fit and test on separate sessions. A private offline copy may set the inspector's `data-golf-aero` to HTML-escaped JSON for a comparison switch. This affects only the golf column in that dialog. A file with these coefficients contains private data and must stay outside the repository.
+To test a different golf flight calibration, import `golfWithAero` from the same engine and pass `ball: golfWithAero(values)`. Use five required numeric fields and optionally the drag saturation term described below. The input limits are 0–1 for `dragBase` (strictly positive) and `dragSlow`, 0–2 for `dragSpin`, 0–8 for `liftSpin` and 0–20 for `liftLimit`. These are validation limits. Fit and test on separate sessions. A private offline copy may set the inspector's `data-golf-aero` to HTML-escaped JSON for a comparison switch. This affects only the golf column in that dialog. A file with these coefficients contains private data and must stay outside the repository.
 
 The solver checks intervening terrain vertices between ticks. On straight grades it integrates constant acceleration over the tick and accounts for rolling inertia. Changing grades, speed-dependent drag, slip transitions, and simultaneous supported contacts remain numerical approximations. [Crossing and grade checks](../test/material-crossings.test.js) and [contact checks](../test/material-head.test.js) cover these boundaries.
+
+## Golf studies
+
+To isolate a stage, call `golfStudy(input, profile)` and pass the resulting options to the same `createShot` or `simulateShot` as above. Keep the golf ball, input delivery, weather, sample clock and geometry fixed between runs. All entries in this example are synthetic. They illustrate the interface and carry no accuracy claim.
+
+```js
+import {golfStudy, simulateShot} from './packages/physics/engine.js'
+const input = {delivery:{club:'Driver',clubSpeed:100,path:0,attack:3,
+  dynamicLoft:15,face:0,side:10,height:0},surface:'fairway'}
+const profile = {
+  impact: {wood: {depthM:0.03,centerToeM:0,centerUpM:0,
+    inertiaKgM2:[0.0003,0.00034,0.00048],stiffnessNPerM:8e6}},
+  aero: {dragBase:0.24,dragSpin:0.18,dragSlow:0.1,liftSpin:1.6,liftLimit:3,dragLimit:1},
+  tee: {restitution:0.45,ratePerMps:0.03,rollLossPerMps:0.04,friction:0.4,
+    tangentialRestitution:0.1,slipLossPerMps:0.01,pitchPerMps:0.01}
+}
+for (const config of [{impact:profile.impact},{aero:profile.aero},{tee:profile.tee},profile]){
+  const shot = simulateShot(golfStudy(input,config))
+  const first = shot.events.find(e => e.kind === 'ground')
+  console.log(shot.launch,first.incoming,first.outgoing,first.omegaOut)
+}
+```
+
+- **Impact** accepts `wood` (driver and fairway woods), `iron` (irons and wedges) or both. A missing family keeps its effective mass response. The profile provides effective whole-face stiffness and the head geometry described above. The club preset supplies mass. Impact settings require a delivery. Never use measured launch outcomes as impact inputs.
+- **Air** keeps the five required settings. Optional `dragLimit` ranges from 0 through 6. At spin ratio s the spin drag term becomes `dragSpin * s / (1 + dragLimit * s)`. Zero keeps the linear curve. This allows the drag increment to level off while preserving zero spin drag at zero spin. Validate height, time, side and descent in addition to carry.
+- **Tee** specifies a golf ball and turf pair. It replaces the contact response of the fairway control, leaving rolling resistance unchanged. It cannot be applied to other surface presets. The [contact calculation](../packages/physics/turf.js) tips the effective normal toward the incoming ball while the geometric normal continues to define the ground. The tilt tangent is `pitchPerMps * downwardSpeed * tangentialSpeed / speed`. Normal restitution at approach speed u is `restitution / (1 + (ratePerMps * u)²)`. Rolling and slipping components decay exponentially with their separate loss rates times u. The friction-limited impulse permits a bounded reversal of slip. All speed coefficients are in seconds per metre. The returned `contactNormal` defines the frame for restitution. The logged `supportImpulse` removes any remaining motion into the geometric surface.
+- **Evidence** for testing the last stage includes the filmed incoming and outgoing velocities and spin in [Biber et al. (2023), Online Resource 2](https://doi.org/10.1007/s12283-023-00442-4). Their natural tee and artificial turf require separate fits. This implementation uses its own dissipative contact law. A two-dimensional first-bounce test cannot validate lateral deflection, subsequent small hops, green speed, rough, sand or stopping distance. The same pair law continues during later hops as an extrapolation.
+
+A private offline copy can supply a complete HTML-escaped profile in `data-golf-study` on the material dialog and optionally the previous calibration in `data-golf-aero`. Open `#materials` to compare golf against golf. **First bounce only** expands the segment from first contact through the next landing, with the horizontal origin at first contact. A ball that stays on the ground has no hop. Choose a configured club in Delivery to enable **Club impact only**. Fixed launch bypasses impact. The inspector keeps the editor and pinned samples unchanged. Keep files containing private coefficients outside the repository.
 
 ## What would validate it
 

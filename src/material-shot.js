@@ -1,19 +1,28 @@
 // Convert the editor's display settings and the engine's SI samples at one
 // boundary. The chart, saved tests and inspection dialog all use the same shot.
-import { balls, createShot, golfWithAero } from '../packages/physics/engine.js'
+import { balls, createShot, golfWithAero, golfStudy } from '../packages/physics/engine.js'
 import { mph, rad, yard } from '../packages/physics/equipment.js'
 import { angles, validateLaunch } from './impact.js'
 import { foot, initial } from './physics.js'
 
 export const editorDefaults = { ...initial, engine: 'Materials' }
 
-export function materialOptions({ input, delivery, atmosphere }, profile = 'golf', golfAero) {
-  const { gravity, wind, bearing, surface, drag, lift, decay } = input
+function environment({ input, delivery, atmosphere }) {
+  const { gravity, wind, bearing, surface } = input
   const angle = bearing * rad
-  const base =
-      profile === 'golf' && golfAero !== undefined ? golfWithAero(golfAero) : balls[profile],
-    a = base.aero
-  const ball = {
+  return {
+    ...(delivery ? { delivery } : { launch: input }),
+    surface: surface.toLowerCase(),
+    air: {
+      ...atmosphere,
+      gravity,
+      wind: [wind * mph * Math.cos(angle), wind * mph * Math.sin(angle), 0],
+    },
+  }
+}
+function applyControls(base, { drag, lift, decay }) {
+  const a = base.aero
+  return {
     ...base,
     aero: {
       ...a,
@@ -24,16 +33,33 @@ export function materialOptions({ input, delivery, atmosphere }, profile = 'golf
       spinDecayPerS: a.spinDecayPerS * (decay / initial.decay),
     },
   }
-  return {
-    ...(delivery ? { delivery } : { launch: input }),
-    ball,
-    surface: surface.toLowerCase(),
-    air: {
-      ...atmosphere,
-      gravity,
-      wind: [wind * mph * Math.cos(angle), wind * mph * Math.sin(angle), 0],
-    },
+}
+export function materialOptions(source, profile = 'golf', golfAero) {
+  const base =
+    profile === 'golf' && golfAero !== undefined ? golfWithAero(golfAero) : balls[profile]
+  return { ...environment(source), ball: applyControls(base, source.input) }
+}
+
+// Compare one variable at a time or the complete study. The baseline and
+// candidate always share delivery (or supplied launch), air and editor controls.
+export function studyOptions(source, study, stage = 'all', previousAir) {
+  if (!['all', 'impact', 'air', 'ground'].includes(stage))
+    throw new RangeError('Unknown study stage.')
+  const env = { ...environment(source), surface: 'fairway' }
+  const compare = (key) => stage === 'all' || stage === key
+  const base = previousAir === undefined ? {} : { aero: previousAir }
+  const candidate = {
+    ...base,
+    ...(compare('air') ? { aero: study.aero } : {}),
+    ...(compare('impact') && source.delivery ? { impact: study.impact } : {}),
+    ...(compare('ground') ? { tee: study.tee } : {}),
   }
+  return [base, candidate].map((profile) => {
+    const options = Object.keys(profile).length
+      ? golfStudy(env, profile)
+      : { ...env, ball: balls.golf }
+    return { ...options, ball: applyControls(options.ball, source.input) }
+  })
 }
 export function materialShot(input, delivery, atmosphere) {
   const shot = createShot(materialOptions({ input, delivery, atmosphere }))

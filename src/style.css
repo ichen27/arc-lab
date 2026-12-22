@@ -3547,3 +3547,32 @@ body:has(#pebble[open]) {
     height: 38px;
   }
 }
+#materialInspector[data-golf-study] .testFields {
+  gap: 8px;
+  padding: 14px 18px;
+}
+#materialInspector[data-golf-study] #materialChart {
+  max-height: 16dvh;
+}
+#materialInspector[data-golf-study] #materialResults {
+  font-variant-numeric: tabular-nums;
+}
+#materialInspector[data-golf-study] #materialResults :is(td, th) {
+  padding: 4px 0;
+}
+#studyControls select {
+  width: 100%;
+  min-width: 0;
+}
+#studyControls:has(#studyBaseLabel[hidden]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 460px) {
+  #materialInspector[data-golf-study] .testFields {
+    padding: 12px;
+  }
+  #materialInspector[data-golf-study] #materialResults :is(td, th) {
+    padding: 5px 0;
+    font-size: clamp(10px, 3.15vw, 12px);
+  }
+}

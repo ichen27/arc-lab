@@ -10,7 +10,7 @@ Arc Lab is a browser-based golf physics lab and replay viewer for [Dimple](https
 
 Save [arc-lab.html](examples/arc-lab.html) with GitHub’s **Download raw file** button and open it locally. The file includes its scripts, graphics and typeface. No camera, account or network connection is needed to run the simulation.
 
-Open **Club impact → Physics → Compare materials** to try a golf ball and a foam ball against a screen, padded wall or concrete, or compare their carry in open space. [Shared engine, examples and limitations](docs/materials.md).
+Open **Club impact → Physics → Compare materials** to try a golf ball and a foam ball against a screen, padded wall or concrete, or compare their carry in open space. [Shared engine, examples and limitations](docs/materials.md). [Golf studies](docs/materials.md#golf-studies) isolate clubhead recoil, aerodynamic drag and the first bounce with independent property inputs.
 
 1. Choose **Club impact** and pin the centered **7 Iron · Example**. The simulated carry is **189.3 yd**.
 2. Drag the strike **20 mm toward the toe**. For an exact offset, focus the clubface, press Home, then press the left arrow 20 times. All other inputs stay fixed.

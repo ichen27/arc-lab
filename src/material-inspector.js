@@ -1,6 +1,6 @@
 import { simulateShot } from '../packages/physics/engine.js'
-import { materialOptions } from './material-shot.js'
-import { mph } from '../packages/physics/equipment.js'
+import { materialOptions, studyOptions } from './material-shot.js'
+import { mph, yard } from '../packages/physics/equipment.js'
 import { windLabel } from './engine-summary.js'
 
 const $ = (id) => document.getElementById(id)
@@ -10,7 +10,21 @@ const metres = (value) => value.toFixed(2) + ' m'
 
 // Side projection of both recorded paths, including exact impact positions.
 // The horizontal scale may extend behind the tee after a wall rebound.
-function draw(chart, shots, distance) {
+export function chartPath({ positions_m, events, fps, summary }, view) {
+  const [landing, next] = events.filter((e) => e.kind === 'ground')
+  const hop = view === 'hop'
+  const start = hop ? landing.time : 0
+  const end = hop ? (next?.time ?? start) : view === 'flight' ? summary.hangS : Infinity
+  const offset = hop ? landing.position[0] : 0
+  return positions_m
+    .map((position, i) => ({ position, time: i / fps }))
+    .concat(events)
+    .filter(({ time }) => time >= start && time <= end)
+    .sort((a, b) => a.time - b.time)
+    .map(({ position: [x, , z] }) => [x - offset, z])
+}
+
+function draw(chart, shots, distance, view) {
   chart.replaceChildren()
   function add(tag, attributes, label = '') {
     const el = document.createElementNS(chart.namespaceURI, tag)
@@ -21,17 +35,13 @@ function draw(chart, shots, distance) {
   let left = 0,
     right = distance || 0.1,
     top = 0.1
-  const paths = shots.map(({ positions_m, events, fps }) => {
-    const points = positions_m.map((position, i) => ({ position, time: i / fps })).concat(events)
-    return points
-      .sort((a, b) => a.time - b.time)
-      .map(({ position: [x, , z] }) => {
-        left = Math.min(left, x)
-        right = Math.max(right, x)
-        top = Math.max(top, z)
-        return [x, z]
-      })
-  })
+  const paths = shots.map((s) => chartPath(s, view))
+  for (const path of paths)
+    for (const [x, z] of path) {
+      left = Math.min(left, x)
+      right = Math.max(right, x)
+      top = Math.max(top, z)
+    }
   const X = (x) => 15 + (450 * (x - left)) / (right - left)
   const Y = (z) => 118 - (92 * z) / top
   add('line', { x1: 15, x2: 465, y1: 118, y2: 118, stroke: 'var(--dim)' })
@@ -52,7 +62,11 @@ function draw(chart, shots, distance) {
       stroke: 'var(--orange)',
       'stroke-width': 3,
     })
-  add('text', { x: 15, y: 16 }, 'Height scale · ' + metres(top))
+  add(
+    'text',
+    { x: 15, y: 16 },
+    (view === 'hop' ? 'First hop · height scale ' : 'Height scale · ') + metres(top),
+  )
   add('text', { x: 15, y: 138 }, metres(left))
   add('text', { x: 465, y: 138, 'text-anchor': 'end' }, metres(right))
   paths.forEach((path, i) => {
@@ -70,7 +84,33 @@ function draw(chart, shots, distance) {
   })
 }
 
-function compare(shots, wall) {
+// Keep the incoming horizontal direction as the reference even if a
+// backspinning ball checks and reverses. Vertical impacts have no such axis.
+export function reboundSpin({ incoming: [x, y], omegaOut: [a, b] }) {
+  const h = Math.hypot(x, y)
+  return h < 1e-8 ? null : (((a * y - b * x) / h) * 30) / Math.PI
+}
+function compareStudy(shots, row) {
+  const contacts = shots.map((s) => s.events.find((e) => e.kind === 'ground'))
+  if (contacts.some((e) => !e)) throw RangeError('No first ground contact for this shot.')
+  const pair = (i, read) => {
+    const e = contacts[i]
+    return read(e.incoming).toFixed(1) + ' → ' + read(e.outgoing).toFixed(1)
+  }
+  row('Launch', (s) => speed(s.launch.speed))
+  row('Spin', (s) => rpm(s.launch.spin))
+  row('Spin axis', (s) => (Math.abs(s.launch.axis) < 0.05 ? '0.0' : s.launch.axis.toFixed(1)) + '°')
+  row('Carry', (s) => (s.summary.carryM / yard).toFixed(1) + ' yd')
+  row('Air time', (s) => s.summary.hangS.toFixed(2) + ' s')
+  row('Forward · m/s', (_, i) => pair(i, ([x]) => x))
+  row('Vertical · m/s', (_, i) => pair(i, ([, , z]) => z))
+  row('Rebound spin', (_, i) => {
+    const spin = reboundSpin(contacts[i])
+    return spin === null ? '—' : (Math.round(spin) > 0 ? '+' : '') + rpm(spin)
+  })
+}
+
+function compare(shots, wall, study) {
   const body = $('materialResults').tBodies[0]
   body.replaceChildren()
   function row(name, read) {
@@ -79,8 +119,11 @@ function compare(shots, wall) {
     title.scope = 'row'
     title.textContent = name
     line.append(title)
-    for (const shot of shots) line.insertCell().textContent = read(shot)
+    shots.forEach((shot, i) => {
+      line.insertCell().textContent = read(shot, i)
+    })
   }
+  if (study) return compareStudy(shots, row)
   row('Mass', (s) => Number((s.properties.ball.massKg * 1000).toFixed(2)) + ' g')
   row('Launch', (s) => speed(s.launch.speed))
   row('Launch spin', (s) => rpm(s.launch.spin))
@@ -103,40 +146,78 @@ export function setupMaterials(pause, sourceShot) {
   const chart = $('materialChart'),
     table = $('materialResults'),
     error = $('materialError')
-  // A private offline comparison may supply five golf coefficients. Keep
-  // them out of normal shots, saved tests, foam and the public build.
+  // Private comparisons are scoped to this dialog. They never modify the
+  // current editor shot, saved tests, pinned paths or the public presets.
   const calibration = $('materialAero')
   const available = dialog.dataset.golfAero !== undefined
-  $('materialCalibration').hidden = !available
-  calibration.onchange = render
+  const study = dialog.dataset.golfStudy !== undefined
+  const stage = $('studyStage'),
+    baseline = $('studyBaseline')
+  $('materialCalibration').hidden = !available || study
+  $('studyControls').hidden = !study
+  $('materialBarrierFields').hidden = study
+  if (study) {
+    $('materialTitle').textContent = 'Golf ball physics'
+    $('studyBaseLabel').hidden = !available
+    baseline.value = available ? 'prior' : 'standard'
+    const columns = table.tHead.rows[0].cells
+    columns[0].textContent = 'Golf ball'
+    columns[1].textContent = 'Baseline'
+    columns[2].textContent = 'Study'
+  }
+  calibration.onchange = stage.onchange = baseline.onchange = render
   function render() {
-    const { input, delivery, atmosphere } = sourceShot()
+    const current = sourceShot()
+    const { input, delivery } = current
     const { wind, bearing, surface } = input
     const source = delivery
       ? delivery.club + ' · Same club delivery'
       : 'Fixed launch · Club impact skipped'
-    $('materialSource').textContent = source + ' · ' + surface + ' · ' + windLabel(wind, bearing)
-    const wall = barrier.value !== 'open'
+    $('materialSource').textContent =
+      source + ' · ' + (study ? 'Level fairway' : surface) + ' · ' + windLabel(wind, bearing)
+    const wall = !study && barrier.value !== 'open'
     distance.disabled = !wall
     try {
       if (wall && !distance.validity.valid) throw RangeError('Enter a distance from 0.1 to 500 m.')
       const bound = wall ? distance.valueAsNumber : null
       const golfAero =
-        available && calibration.value === 'private'
+        available && (study ? baseline.value === 'prior' : calibration.value === 'private')
           ? JSON.parse(dialog.dataset.golfAero)
           : undefined
-      const shots = ['golf', 'foam'].map((ball) =>
-        simulateShot({
-          ...materialOptions({ input, delivery, atmosphere }, ball, golfAero),
-          barrier: wall
-            ? { material: barrier.value, point: [bound, 0, 0], normal: [-1, 0, 0] }
-            : null,
-        }),
-      )
+      let shots
+      if (study) {
+        const profile = JSON.parse(dialog.dataset.golfStudy)
+        const canChangeImpact = !!delivery && !!studyOptions(current, profile, 'impact')[1].head
+        $('studyImpact').disabled = !canChangeImpact
+        stage.options[0].textContent = canChangeImpact ? 'All stages' : 'Flight + bounce'
+        if (!canChangeImpact && stage.value === 'impact') stage.value = 'all'
+        const options = studyOptions(current, profile, stage.value, golfAero)
+        shots = options.map(simulateShot)
+        const turf = options[1].surface.teeResponse
+          ? 'Study substitutes tee turf for fairway. '
+          : 'Both use fairway. '
+        const impact = delivery && !canChangeImpact ? 'Standard impact for this club. ' : ''
+        $('materialTip').textContent =
+          impact +
+          turf +
+          'Before → after first bounce. Negative forward speed means a backward exit. Positive spin means backspin. ' +
+          (stage.value === 'ground'
+            ? 'The chart starts at landing and shows the first hop.'
+            : 'Choose First bounce only to see the hop.')
+      } else {
+        shots = ['golf', 'foam'].map((ball) =>
+          simulateShot({
+            ...materialOptions(current, ball, golfAero),
+            barrier: wall
+              ? { material: barrier.value, point: [bound, 0, 0], normal: [-1, 0, 0] }
+              : null,
+          }),
+        )
+      }
       $('materialSource').textContent +=
         ' · ' + shots[0].properties.air.density.toFixed(3) + ' kg/m³'
-      draw(chart, shots, bound)
-      compare(shots, wall)
+      draw(chart, shots, bound, study ? (stage.value === 'ground' ? 'hop' : 'flight') : 'full')
+      compare(shots, wall, study)
       error.hidden = true
       chart.removeAttribute('hidden')
       table.hidden = false
