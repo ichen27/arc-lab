@@ -610,6 +610,15 @@
       </div>
       <div class="testFields">
         <p id="materialSource"></p>
+        <div id="materialCalibration" hidden>
+          <label
+            >Golf ball flight · comparison only
+            <select id="materialAero">
+              <option value="private">Private calibration</option>
+              <option value="standard">Standard coefficients</option>
+            </select>
+          </label>
+        </div>
         <div class="airPairs">
           <label
             >Barrier<select id="materialBarrier">
@@ -878,8 +887,8 @@
           illustrative club presets and public aerodynamic coefficients. Lift and drag scale the
           calculated forces. Spin decays exponentially. Use Conditions to adjust density and wind
           shear. The shared engine carries spin through each bounce, skid and roll. Off-center
-          strikes change effective head mass. The new model does not yet resolve clubhead twist or
-          gear effect.
+          strikes change effective head mass. The editor has no measured head inertia, so clubhead
+          twist and gear effect remain outside its predictions.
         </p>
         <p>
           CSV exports include available delivery inputs, launch settings and position samples in

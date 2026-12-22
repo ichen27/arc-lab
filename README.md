@@ -148,7 +148,7 @@ Open [the local app](http://127.0.0.1:8962). The server reads built files at sta
 
 ## Status and limits
 
-New shots use the shared material engine over level ground. The two legacy reference modes remain available for earlier comparisons. All coefficients are illustrative. The Unity map explorer shows terrain and elevation separately. Flying over a slope leaves the replay surface level. The standard ground response approximates one bounce and roll. Try [atmosphere and wind shear](docs/weather.md) in Conditions and [experimental turf](docs/ground.md) in Physics for repeated impacts, spin and skid. High winds and extreme force settings are experiments. Agreement between solvers does not verify real landing accuracy. See the [model and input conventions](docs/model.md) and [validation notes](docs/validation.md).
+New shots use the shared material engine over level ground. The two legacy reference modes remain available for earlier comparisons. The editor uses illustrative coefficients. The [material API](docs/materials.md#optional-measured-properties-in-materials-v2) accepts measured head inertia and a separate golf flight calibration for controlled tests. The Unity map explorer shows terrain and elevation separately. Flying over a slope leaves the replay surface level. The standard ground response approximates one bounce and roll. Try [atmosphere and wind shear](docs/weather.md) in Conditions and [experimental turf](docs/ground.md) in Physics for repeated impacts, spin and skid. High winds and extreme force settings are experiments. Agreement between solvers does not verify real landing accuracy. See the [model and input conventions](docs/model.md) and [validation notes](docs/validation.md).
 
 ## Files
 

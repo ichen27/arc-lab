@@ -81,6 +81,7 @@ export function csv(current, pinned, trackman, reference) {
         phase,
         [
           'Arc Lab materials v1',
+          'Arc Lab materials v2',
           'Dimple saved',
           'Dimple calibrated',
           'Weather study',

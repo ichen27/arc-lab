@@ -1,16 +1,17 @@
 // Convert the editor's display settings and the engine's SI samples at one
 // boundary. The chart, saved tests and inspection dialog all use the same shot.
-import { balls, createShot } from '../packages/physics/engine.js'
+import { balls, createShot, golfWithAero } from '../packages/physics/engine.js'
 import { mph, rad, yard } from '../packages/physics/equipment.js'
 import { angles, validateLaunch } from './impact.js'
 import { foot, initial } from './physics.js'
 
 export const editorDefaults = { ...initial, engine: 'Materials' }
 
-export function materialOptions({ input, delivery, atmosphere }, profile = 'golf') {
+export function materialOptions({ input, delivery, atmosphere }, profile = 'golf', golfAero) {
   const { gravity, wind, bearing, surface, drag, lift, decay } = input
   const angle = bearing * rad
-  const base = balls[profile],
+  const base =
+      profile === 'golf' && golfAero !== undefined ? golfWithAero(golfAero) : balls[profile],
     a = base.aero
   const ball = {
     ...base,
@@ -81,7 +82,7 @@ export function materialShot(input, delivery, atmosphere) {
       ? { delivery: { ...delivery, ...angles(delivery), smash: launch.speed / delivery.clubSpeed } }
       : {}),
     ...(atmosphere ? { atmosphere } : {}),
-    profile: 'Arc Lab materials v1',
+    profile: 'Arc Lab materials v2',
     ground: { contacts, airborneSpinRpm, postContactLossJ: contacts.at(-1).afterJ },
     path,
     first,

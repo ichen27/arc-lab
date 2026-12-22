@@ -103,6 +103,12 @@ export function setupMaterials(pause, sourceShot) {
   const chart = $('materialChart'),
     table = $('materialResults'),
     error = $('materialError')
+  // A private offline comparison may supply five golf coefficients. Keep
+  // them out of normal shots, saved tests, foam and the public build.
+  const calibration = $('materialAero')
+  const available = dialog.dataset.golfAero !== undefined
+  $('materialCalibration').hidden = !available
+  calibration.onchange = render
   function render() {
     const { input, delivery, atmosphere } = sourceShot()
     const { wind, bearing, surface } = input
@@ -115,9 +121,13 @@ export function setupMaterials(pause, sourceShot) {
     try {
       if (wall && !distance.validity.valid) throw RangeError('Enter a distance from 0.1 to 500 m.')
       const bound = wall ? distance.valueAsNumber : null
+      const golfAero =
+        available && calibration.value === 'private'
+          ? JSON.parse(dialog.dataset.golfAero)
+          : undefined
       const shots = ['golf', 'foam'].map((ball) =>
         simulateShot({
-          ...materialOptions({ input, delivery, atmosphere }, ball),
+          ...materialOptions({ input, delivery, atmosphere }, ball, golfAero),
           barrier: wall
             ? { material: barrier.value, point: [bound, 0, 0], normal: [-1, 0, 0] }
             : null,

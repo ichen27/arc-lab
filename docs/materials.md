@@ -32,11 +32,30 @@ Each step advances 1/480 simulated second. A host may choose a different display
 ## Inputs, assumptions and checks
 
 * Delivery accepts mph, degrees and strike offsets in mm, positive toward the toe and up. A direct launch accepts mph, degrees and rpm. Internal vectors use metres, seconds and radians in forward, right, up order. An incoming wall normal points toward the ball. The origin is the initial ball center.
-* [Equipment](../packages/physics/equipment.js) supplies head mass and off-center effective mass. The head recoils against the ball. The swing animation is fixed. Toe and heel offsets of equal magnitude currently reduce effective mass equally. Club twist, face curvature, shaft work and gear effect need separate evidence.
+* [Equipment](../packages/physics/equipment.js) supplies head mass and off-center effective mass. The head recoils against the ball. The swing animation is fixed. With unknown inertia, the editor uses a symmetric effective mass adjustment. Supplying a measured head enables an experimental rotating contact in the same engine.
 * [Contact](../packages/physics/contact.js) combines both materials' effective compliance, speed-dependent restitution and friction. A distributed contact patch dissipates tangential motion on compliant targets. Point slip drives a friction-limited impulse and changes spin. The energy log includes head recoil for the club. This is an instantaneous approximation. It does not resolve the time history of compression, dimple deformation, net tension or damage.
 * [Air](../packages/physics/air.js) uses relative wind, frontal area over mass, air density, speed, spin ratio and spin direction. Change the weather or supply density directly. The decay rate scales with density. Mass alone cannot determine drag and lift. The 45.93 g, 42.67 mm example and 7 g, 42.6 mm practice ball use different illustrative response curves. Custom balls can supply the same fields as `balls.golf`.
 * Bounces retain velocity and spin. Hops below 0.1 mm become supported motion. Ground resistance and contact slip control skid and roll. The editor is level. A venue can supply a [longitudinal section](../packages/physics/terrain.js) of forward distance and supported center height. There is no cross slope. The adapter must stop playback where measured geometry ends.
 * [Tests](../test/material-engine.test.js) compare stepped motion with recorded positions, an analytic high-speed wall interception, changed surfaces and uphill landing. [Editor checks](../test/material-editor.test.js) cover all club presets and saved contacts. Run `npm test` after the build.
+
+## Optional measured properties in materials v2
+
+For a club delivery, pass a `head` object to `createShot` or `simulateShot`. For example, these are synthetic test values.
+
+```js
+const head = { massKg: 0.2, depthM: 0.03, centerToeM: 0, centerUpM: 0,
+  inertiaKgM2: [0.0003, 0.00034, 0.00048] }
+const hit = createShot({delivery, head}).events[0]
+console.log(hit.targetOmega, hit.targetRotationJ, hit.lossJ)
+```
+
+The arm runs from the center of mass to the actual strike. Depth is the normal distance to the face. The other two center offsets are measured from the face origin, positive toward the toe and up. Supply moments about the center along the face normal, toe and up-face axes, assumed principal. The delivery velocity is at the head center and the normal is local to the strike. [TrackMan’s club definitions](https://www.trackman.com/blog/club-data-definitions) explain the distinction. Avoid applying a second curvature correction to the reported face angle.
+
+The [impulse solve](../packages/physics/head.js) assumes zero incoming head rotation, no shaft work and a single contact. The same impulse generates opposite changes of momentum and torques on both bodies. Sliding uses a friction-limited fraction of the sticking impulse. For a near-elastic eccentric collision, the requested rebound may add energy. In that case the solver reduces restitution, recomputes the impulse, and records both `requestedRestitution` and `restitution`. The predicted twist is an instantaneous response. Measuring inertia, impact location and club motion is still necessary to validate it. The editor and the standard scene use the effective mass setting.
+
+To test a different golf flight calibration, import `golfWithAero` from the same engine and pass `ball: golfWithAero(values)`. Use exactly five numeric fields. The input limits are 0–1 for `dragBase` (strictly positive) and `dragSlow`, 0–2 for `dragSpin`, 0–8 for `liftSpin` and 0–20 for `liftLimit`. These are validation limits. Fit and test on separate sessions. A private offline copy may set the inspector's `data-golf-aero` to HTML-escaped JSON for a comparison switch. This affects only the golf column in that dialog. A file with these coefficients contains private data and must stay outside the repository.
+
+The solver checks intervening terrain vertices between ticks. On straight grades it integrates constant acceleration over the tick and accounts for rolling inertia. Changing grades, speed-dependent drag, slip transitions, and simultaneous supported contacts remain numerical approximations. [Crossing and grade checks](../test/material-crossings.test.js) and [contact checks](../test/material-head.test.js) cover these boundaries.
 
 ## What would validate it
 

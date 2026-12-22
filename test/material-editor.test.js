@@ -25,7 +25,7 @@ test('Editor defaults, inspector and standalone engine agree for every club and 
     const restored = unpackShot(saved)
     assert.deepEqual(JSON.parse(JSON.stringify(packShot(restored))), saved)
     assert.equal(restored.first.z, 0)
-    assert.equal(restored.profile, 'Arc Lab materials v1')
+    assert.equal(restored.profile, 'Arc Lab materials v2')
   }
 })
 test('Shared weather and controls change the trajectory and survive a portable replay', () => {
@@ -47,5 +47,17 @@ test('Shared weather and controls change the trajectory and survive a portable r
   assert.equal(restored.input.engine, 'Materials')
   assert.deepEqual(restored.atmosphere, weather)
   assert.equal(csv(restored), csv(a))
-  assert.match(csv(restored), /Arc Lab materials v1/)
+  assert.match(csv(restored), /Arc Lab materials v2/)
+})
+
+test('A private material comparison changes only the specified golf flight', () => {
+  const golfAero = { dragBase: 0.28, dragSlow: 0.07, dragSpin: 0.21, liftSpin: 1.3, liftLimit: 4 }
+  const current = materialShot(editorDefaults, example)
+  const a = materialOptions(current, 'golf', golfAero)
+  const b = materialOptions(current)
+  assert.equal(a.ball.aero.dragBase, golfAero.dragBase)
+  assert.notEqual(simulateShot(a).summary.carryM, current.carry * yard)
+  assert.deepEqual(materialOptions(current, 'foam', golfAero), materialOptions(current, 'foam'))
+  assert.deepEqual(materialOptions(current), b)
+  assert.deepEqual(materialShot(editorDefaults, example), current)
 })
