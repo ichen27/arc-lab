@@ -4,6 +4,14 @@ Run `bash ci/run.sh` on Node 24. The GitHub-hosted Linux job runs the same comma
 
 ## Physics checks
 
+Arc Lab uses a gravity-only path to check the integrator against a known answer. Comparing implementations of the same impact equations can catch software regressions. Measuring realism requires independent observations of club delivery, ball launch and the motion after contact with a surface.
+
+**Deprecated for Dimple models.** The gravity-only venues, impact-only renders and older procedural scenes may be inspected as historical examples. Only [verified `coupled-7i-1` scenes and approved derivatives](../README.md#from-arc-lab-physics-to-omniverse) may supply synthetic training or evaluation data. Arc Lab’s browser experiments and Unity replays remain separate from those inputs.
+
+For a TrackMan comparison, record which values came from the monitor. Supplying measured ball speed, launch angles and spin tests the flight calculation downstream of impact. To test impact itself, supply club delivery and strike location, then compare the predicted ball launch against withheld measurements. If you inferred the strike location from those same ball measurements, label the result as a reconstruction.
+
+[Fitted predictions](predictions.md) and candidate calibration changes remain separate from the released solver. Test a proposed correction on independent sessions before considering it for adoption. A better fit to past shots does not change the approved scene.
+
 The test suite compares five fixed cases with [Dimple's public simulation](https://github.com/ichen27/golf-launch-monitor-ios/blob/b877b4e/course/physics.js). The fixtures use an origin of [0, 0], zero aim, flat fairway and the public defaults. Convert wind bearing from degrees to radians for that source. The reference records use meters and seconds. A separate local comparison on 100 synthetic launches matched carry, peak, offline, total and hang time within 1e-7 in SI. Run `node scripts/compare.js PATH_TO_SWINGSCOPE` with a Git checkout containing b877b4e to repeat it.
 
 The same comparison script exercises 520 synthetic deliveries against the [public contact model](https://github.com/ichen27/golf-launch-monitor-ios/blob/b877b4e/course/range/impact.js) at that revision. The largest observed absolute difference was zero across launch speed, elevation, direction, rpm and axis in the local run. The 13 club presets, off-center speed loss, mirrored strikes, attack angle, face to path, 3D spin loft and mixed CSV outputs also have regression tests.

@@ -37,15 +37,21 @@ Compare blue with green to isolate sensitivity to spin. Compare orange with the 
 
 ## From Arc Lab physics to Omniverse
 
-Arc Lab calculates what happens after contact. Dimple’s camera research asks what a phone could see at that moment. In the [seven-iron experiment](https://github.com/ichen27/golf-launch-monitor-ios/blob/5fb5d89f0a9a9aff82860af0f0e63f1c5f829090/docs/FAIRWAY-DIVOT.md), a moving clubface supplies the impact inputs. The solver computes launch, spin and flight, then follows first bounce, skid and roll. The experiment saves those positions in OpenUSD for Omniverse RTX to render. The browser player here uses Unity.
+**Dimple accepts synthetic training and evaluation data only from the verified [`coupled-7i-1` release](https://github.com/ichen27/golf-launch-monitor-ios/blob/6b629f6c67232c9412e68c06588a5b59f4fe233b/docs/OMNI-FULL-SCENE.md) and its approved derivatives.** The release covers the fairway, driving range, practice room and simulator bay. Check the complete scene and motion package before rendering. The same golfer and venue names appear in older exports.
 
-**How would a camera see a strike?** This earlier rendering test plays the same driver strike, seven-iron strike and whiff in two simulated cameras. Dimple is on the left and RTX on the right. The colored masks show the visible parts of the ball, clubhead and shaft.
+In the [seven-iron experiment](https://github.com/ichen27/golf-launch-monitor-ios/blob/5fb5d89f0a9a9aff82860af0f0e63f1c5f829090/docs/FAIRWAY-DIVOT.md), a moving clubface supplies the impact inputs. The solver computes launch, spin and flight, then follows first bounce, skid and roll. Omniverse RTX renders the positions saved in OpenUSD. The indoor pad and screen use assumed energy losses and friction. See [what the physics checks establish](docs/validation.md#physics-checks).
+
+### Deprecated Omniverse examples
+
+The gravity-only venues, procedural pilot, impact-only scenes and all earlier camera studies are archived for visual comparison. Keep these clips, review overlays and held frames out of model training and evaluation.
+
+**Deprecated · Impact and full-swing reviews.** The first video plays a driver strike, seven-iron strike and whiff in two simulated cameras. Dimple is on the left and RTX on the right. The colored masks show the visible parts of the ball, clubhead and shaft.
 
 [![Dimple and Omniverse comparison in slow motion, including a driver whiff](https://raw.githubusercontent.com/ichen27/golf-launch-monitor-ios/main/examples/omniverse/rtx-review.gif)](https://raw.githubusercontent.com/ichen27/golf-launch-monitor-ios/main/examples/omniverse/rtx-review.mp4)
 
 [Watch the impact comparison · 12 s](https://raw.githubusercontent.com/ichen27/golf-launch-monitor-ios/main/examples/omniverse/rtx-review.mp4) · [Full-swing RTX review · 18 s](https://raw.githubusercontent.com/ichen27/golf-launch-monitor-ios/main/examples/omniverse/rtx/review.mp4)
 
-**Can a detector tell a practice swing from a strike?** In this Omniverse training example, a pitching wedge passes a ball, then hits another. Follow the yellow ball across Behind, Trail and Lead, left to right.
+**Deprecated · Impact-only detector study.** A pitching wedge passes a ball, then hits another. Follow the yellow ball across Behind, Trail and Lead, left to right.
 
 [![Two synchronized attempts seen by three simulated training cameras](https://raw.githubusercontent.com/ichen27/golf-launch-monitor-ios/main/examples/omniverse/training/address.gif)](https://raw.githubusercontent.com/ichen27/golf-launch-monitor-ios/main/examples/omniverse/training/address.mp4)
 
@@ -116,7 +122,7 @@ Choose **Club impact** or append `#impact` to the app URL. Recenter the strike, 
 Select **Ball launch** and Reset. The two modes share wind, surface, physics and the pinned shot. Each keeps its own inputs until reset.
 
 1. **Compare engines.** Pin the default driver. Under Physics change Dimple to Cannon. With identical aerodynamic forces the example carries 235.5 and 234.7 yards respectively.
-2. **Remove lift.** Switch back to Dimple, set lift strength to 0% and select Side. The example now carries 148.1 yards. Turning off drag as well produces a gravity-only airborne path.
+2. **Remove lift.** Switch back to Dimple, set lift strength to 0% and select Side. The example now carries 148.1 yards. Turning off drag as well produces a gravity-only airborne path for checking the solver. Gravity-only scenes are [deprecated for Dimple models](#deprecated-omniverse-examples).
 3. **Bend a shot.** Reset, select Top and change spin axis to +15°. Compare with −15°. Launch direction changes the starting line. Spin axis changes the direction of lift.
 4. **Compare surfaces.** Pin a fairway shot and change Conditions to Bunker. Check the total distance after the bounce and roll.
 
