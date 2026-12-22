@@ -116,11 +116,15 @@ export function aeroAcceleration(
   drag = 100,
   lift = 100,
 ) {
-  const { dragBase, dragSpin, dragSlow, transitionMps, liftSpin, liftLimit } = aero
+  const { dragBase, dragSpin, dragSlow, transitionMps, liftSpin, liftLimit, dragLimit = 0 } = aero
+  if (!Number.isFinite(dragLimit) || dragLimit < 0 || dragLimit > 6)
+    throw RangeError('Check drag saturation. Expected a coefficient between 0 and 6.')
   const u = Math.max(1e-7, Math.hypot(x, y, z))
   const ratio = Math.min(0.6, rimSpeed / u)
-  const cd =
-    ((dragBase + dragSpin * ratio + dragSlow / (1 + (u / transitionMps) ** 6)) * drag) / 100
+  // A positive limit lets the extra drag from spin grow more slowly at
+  // larger rim-speed ratios. Zero reproduces the original linear curve.
+  const spinDrag = (dragSpin * ratio) / (1 + dragLimit * ratio)
+  const cd = ((dragBase + spinDrag + dragSlow / (1 + (u / transitionMps) ** 6)) * drag) / 100
   const cl = (((liftSpin * ratio) / (1 + liftLimit * ratio)) * lift) / 100
   return [
     cl * (b * z - c * y) - cd * x,

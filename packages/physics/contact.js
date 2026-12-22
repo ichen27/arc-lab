@@ -1,3 +1,4 @@
+import { teeImpulse } from './turf.js'
 import { headImpulse } from './head.js'
 import { cross, dot } from './equipment.js'
 
@@ -103,6 +104,22 @@ export function collide(ball, state, target) {
   const relative = add(state.velocity, face, -1)
   const approach = -dot(relative, normal)
   if (approach <= 0) throw RangeError('Contact requires an approaching sphere.')
+  const energy = (v, w, u) =>
+    0.5 * (m * dot(v, v) + inertia * dot(w, w) + (fixed ? 0 : massKg * dot(u, u)))
+  const beforeJ = energy(state.velocity, state.omega, face)
+  const tolerance = 1e-12 * Math.max(1, beforeJ)
+  function passive(result) {
+    if (!Number.isFinite(result.afterJ) || result.afterJ > beforeJ + tolerance)
+      throw RangeError('Unphysical contact energy.')
+    return result
+  }
+  if (material.teeResponse !== undefined) {
+    if (!fixed || target.rotation || grip !== 1)
+      throw RangeError('Tee response requires stationary ground.')
+    const hit = teeImpulse(ball, state, normal, material.teeResponse)
+    const afterJ = energy(hit.state.velocity, hit.state.omega, face)
+    return passive({ ...hit, beforeJ, afterJ, lossJ: Math.max(0, beforeJ - afterJ) })
+  }
   const requested = rebound(ball.material, material, approach)
   const jn = ((1 + requested) * approach) / invMass
 
@@ -128,9 +145,6 @@ export function collide(ball, state, target) {
     : 0
   if (target.rotation && (fixed || retention !== 1 || grip !== 1))
     throw RangeError('A rotating head requires a finite mass and point contact.')
-  const energy = (v, w, u) =>
-    0.5 * (m * dot(v, v) + inertia * dot(w, w) + (fixed ? 0 : massKg * dot(u, u)))
-  const beforeJ = energy(state.velocity, state.omega, face)
   function response(restitution) {
     const {
       point,
@@ -167,7 +181,6 @@ export function collide(ball, state, target) {
   // For nearly elastic eccentric contacts, enforcing both full normal
   // restitution and sticking can create energy. Re-solve the whole impulse
   // for a passive coefficient, preserving momentum and the friction limit.
-  const tolerance = 1e-12 * Math.max(1, beforeJ)
   if (target.rotation && result.afterJ > beforeJ + tolerance) {
     let hi = requested
     result = response(0)
@@ -179,9 +192,7 @@ export function collide(ball, state, target) {
     }
     result.requestedRestitution = requested
   }
-  if (!Number.isFinite(result.afterJ) || result.afterJ > beforeJ + tolerance)
-    throw RangeError('Unphysical contact energy.')
-  return result
+  return passive(result)
 }
 
 // Integrate a supported sphere on a level surface. Split at the exact onset

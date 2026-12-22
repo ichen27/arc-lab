@@ -6,6 +6,7 @@ import {
   ballMass,
   ballRadius,
   clubContact,
+  impactOptions,
   cross,
   dot,
   launchAngles,
@@ -14,6 +15,7 @@ import {
   unit,
 } from './equipment.js'
 
+import { checkTee } from './turf.js'
 import { section, followGround } from './terrain.js'
 
 export const engine = 'arc-lab/materials-v2'
@@ -39,23 +41,56 @@ export const balls = Object.freeze({
 // Exchange only bounded aerodynamic coefficients, never measured outcomes
 // or executable configuration. Every other property stays on the golf preset.
 export function golfWithAero(raw) {
-  const fields = ['dragBase', 'dragSpin', 'dragSlow', 'liftSpin', 'liftLimit']
+  const limits = { dragBase: 1, dragSpin: 2, dragSlow: 1, liftSpin: 8, liftLimit: 20 }
+  if (raw && Object.hasOwn(raw, 'dragLimit')) limits.dragLimit = 6
+  const fields = Object.keys(limits)
   if (
     !raw ||
     Object.getPrototypeOf(raw) !== Object.prototype ||
     Object.keys(raw).length !== fields.length ||
     fields.some(
-      (key, i) =>
+      (key) =>
         !Object.hasOwn(raw, key) ||
         !Number.isFinite(raw[key]) ||
         raw[key] < 0 ||
-        raw[key] > [1, 2, 1, 8, 20][i],
+        raw[key] > limits[key],
     ) ||
     raw.dragBase === 0
   )
-    throw RangeError('Invalid golf calibration. Check the five aerodynamic coefficients.')
+    throw RangeError('Invalid golf calibration. Check the aerodynamic coefficients.')
   return { ...balls.golf, aero: { ...golfAero, ...raw } }
 }
+
+// Keep all three calibrations independent. Missing stages preserve their
+// standard properties. Measured launch bypasses the club completely.
+export function golfStudy(input, profile) {
+  const allowed = ['aero', 'impact', 'tee']
+  if (
+    !profile ||
+    Object.getPrototypeOf(profile) !== Object.prototype ||
+    !Object.keys(profile).length ||
+    Object.keys(profile).some((key) => !allowed.includes(key) || profile[key] === undefined) ||
+    (input.ball !== undefined && input.ball !== 'golf') ||
+    input.head !== undefined ||
+    input.faceMaterial !== undefined ||
+    Boolean(input.delivery) === Boolean(input.launch) ||
+    (input.launch && profile.impact !== undefined)
+  )
+    throw RangeError('Invalid golf study inputs.')
+  const options = {
+    ...input,
+    ball: profile.aero === undefined ? balls.golf : golfWithAero(profile.aero),
+    ...impactOptions(input.delivery, profile.impact, materials),
+  }
+  if (profile.tee !== undefined) {
+    if (input.surface !== undefined && input.surface !== 'fairway')
+      throw RangeError('Tee substitution requires a fairway control.')
+    checkTee(profile.tee)
+    options.surface = { ...materials.fairway, teeResponse: { ...profile.tee } }
+  }
+  return options
+}
+
 function resolve(table, key, label) {
   if (typeof key === 'object' && key && !Array.isArray(key)) return structuredClone(key)
   if (typeof key === 'string' && Object.hasOwn(table, key)) return table[key]
