@@ -69,8 +69,7 @@ export function strike(delivery) {
   }
 }
 
-export function impactShot(settings, delivery, flight = simulate) {
-  const launch = strike(delivery)
+export function validateLaunch(launch) {
   const advice = {
     speed: 'Adjust club speed for a ball speed of 10–200 mph.',
     loft: 'Adjust dynamic loft for a launch of 1–65°.',
@@ -83,6 +82,10 @@ export function impactShot(settings, delivery, flight = simulate) {
     const [min, max] = key === 'axis' ? [-45, 45] : limits[key]
     if (value < min || value > max) throw RangeError(advice[key])
   }
+}
+export function impactShot(settings, delivery, flight = simulate) {
+  const launch = strike(delivery)
+  validateLaunch(launch)
   return {
     ...flight({ ...settings, ...launch }),
     delivery: { ...delivery, ...angles(delivery), smash: launch.speed / delivery.clubSpeed },

@@ -49,7 +49,7 @@ function fields(raw, bounds) {
 function input(raw, profile) {
   object(raw, 'launch settings')
   const { engine, surface } = raw
-  if (!['Dimple', 'Cannon'].includes(engine)) throw Error('Unknown flight engine.')
+  if (!['Materials', 'Dimple', 'Cannon'].includes(engine)) throw Error('Unknown flight engine.')
   if (typeof surface !== 'string' || !Object.hasOwn(surfaces, surface))
     throw Error('Unknown landing surface.')
   return { ...fields(raw, profile === defaultProfile ? limits : replayBounds), surface, engine }
@@ -73,7 +73,7 @@ function checkLength(path) {
     throw Error('A shot needs between 2 and 12,000 path samples.')
 }
 
-function groundHistory(raw, path, first) {
+function groundHistory(raw, path, first, materials) {
   object(raw, 'ground response')
   if (!Array.isArray(raw.contacts) || !raw.contacts.length || raw.contacts.length > 64)
     throw Error('Check the bounce count.')
@@ -95,6 +95,16 @@ function groundHistory(raw, path, first) {
     }
     return entry
   })
+  if (materials) {
+    const spin = raw.airborneSpinRpm
+    if (!Array.isArray(spin) || spin.length !== first + 1)
+      throw Error('Missing airborne spin samples.')
+    return {
+      contacts,
+      airborneSpinRpm: spin.map((n) => number(n, 0, 30001, 'airborne spin')),
+      ...fields(raw, { postContactLossJ: [0, 5000] }),
+    }
+  }
   return { contacts, ...fields(raw, { skidLossJ: [-1e-9, 5000], rollLossJ: [0, 5000] }) }
 }
 
@@ -138,7 +148,8 @@ function record(raw) {
   if (samples[first][3] !== 0 || samples.at(-1)[3] >= 0.001)
     throw Error('First landing and rest must be on the ground.')
   if (samples[apex][3] !== peak) throw Error('The apex must be the highest point before landing.')
-  if (raw.ground !== undefined) shot.ground = groundHistory(raw.ground, samples, first)
+  if (raw.ground !== undefined)
+    shot.ground = groundHistory(raw.ground, samples, first, shot.input.engine === 'Materials')
   return { ...shot, path: samples, first, apex }
 }
 
