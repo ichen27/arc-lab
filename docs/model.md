@@ -1,6 +1,10 @@
 # How Arc Lab calculates a shot
 
-A golf simulation needs both a description of the forces and a way to advance the ball under those forces. Arc Lab holds the first part constant when you change the engine.
+New manual shots and material reviews use the [shared material engine](materials.md). Its contact, air and ground response differ from the older presets.
+
+## Legacy benchmark equations
+
+The rest of this page documents the Dimple and Cannon comparison settings. These are deprecated for new material work. Both use the same historical forces.
 
 ## Club impact
 
