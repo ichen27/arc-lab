@@ -1,3 +1,4 @@
+import { headImpulse } from './head.js'
 import { cross, dot } from './equipment.js'
 
 // Illustrative effective properties of the whole object + support, not bulk
@@ -102,8 +103,8 @@ export function collide(ball, state, target) {
   const relative = add(state.velocity, face, -1)
   const approach = -dot(relative, normal)
   if (approach <= 0) throw RangeError('Contact requires an approaching sphere.')
-  const restitution = rebound(ball.material, material, approach)
-  const jn = ((1 + restitution) * approach) / invMass
+  const requested = rebound(ball.material, material, approach)
+  const jn = ((1 + requested) * approach) / invMass
 
   // An embedded ball can lose tangential motion to a distributed patch,
   // even when the point of contact rolls without slipping. Apply ground.js's
@@ -125,27 +126,62 @@ export function collide(ball, state, target) {
   const gain = speed
     ? Math.min(grip / (invMass + 1 / (k * m)), (friction(ball.material, material) * jn) / speed)
     : 0
-  const point = normal.map((n, i) => n * jn - slip[i] * gain)
-  const impulse = add(point, shearImpulse, 1)
-  const velocity = add(state.velocity, impulse, 1 / m)
-  const omega = add(spin, cross(point, normal), r / inertia)
-  const targetVelocity = fixed ? [...face] : add(face, impulse, -1 / massKg)
+  if (target.rotation && (fixed || retention !== 1 || grip !== 1))
+    throw RangeError('A rotating head requires a finite mass and point contact.')
   const energy = (v, w, u) =>
     0.5 * (m * dot(v, v) + inertia * dot(w, w) + (fixed ? 0 : massKg * dot(u, u)))
   const beforeJ = energy(state.velocity, state.omega, face)
-  const afterJ = energy(velocity, omega, targetVelocity)
-  if (!Number.isFinite(afterJ) || afterJ > beforeJ + 1e-10 * Math.max(1, beforeJ))
-    throw RangeError('Unphysical contact energy.')
-  return {
-    state: { ...state, velocity, omega },
-    impulse,
-    shearImpulse,
-    targetVelocity,
-    restitution,
-    beforeJ,
-    afterJ,
-    lossJ: Math.max(0, beforeJ - afterJ),
+  function response(restitution) {
+    const {
+      point,
+      targetOmega,
+      targetRotationJ = 0,
+    } = target.rotation
+      ? headImpulse(
+          target,
+          (1 + restitution) * approach,
+          slip,
+          invMass,
+          1 / (k * m),
+          friction(ball.material, material),
+        )
+      : { point: normal.map((n, i) => n * jn - slip[i] * gain) }
+    const impulse = add(point, shearImpulse, 1)
+    const velocity = add(state.velocity, impulse, 1 / m)
+    const omega = add(spin, cross(point, normal), r / inertia)
+    const targetVelocity = fixed ? [...face] : add(face, impulse, -1 / massKg)
+    const afterJ = energy(velocity, omega, targetVelocity) + targetRotationJ
+    return {
+      state: { ...state, velocity, omega },
+      impulse,
+      shearImpulse,
+      targetVelocity,
+      ...(targetOmega ? { targetOmega, targetRotationJ } : {}),
+      restitution,
+      beforeJ,
+      afterJ,
+      lossJ: Math.max(0, beforeJ - afterJ),
+    }
   }
+  let result = response(requested)
+  // For nearly elastic eccentric contacts, enforcing both full normal
+  // restitution and sticking can create energy. Re-solve the whole impulse
+  // for a passive coefficient, preserving momentum and the friction limit.
+  const tolerance = 1e-12 * Math.max(1, beforeJ)
+  if (target.rotation && result.afterJ > beforeJ + tolerance) {
+    let hi = requested
+    result = response(0)
+    for (let i = 0; i < 48; i++) {
+      const mid = (result.restitution + hi) / 2
+      const attempt = response(mid)
+      if (attempt.afterJ > beforeJ) hi = mid
+      else result = attempt
+    }
+    result.requestedRestitution = requested
+  }
+  if (!Number.isFinite(result.afterJ) || result.afterJ > beforeJ + tolerance)
+    throw RangeError('Unphysical contact energy.')
+  return result
 }
 
 // Integrate a supported sphere on a level surface. Split at the exact onset

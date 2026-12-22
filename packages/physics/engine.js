@@ -16,7 +16,7 @@ import {
 
 import { section, followGround } from './terrain.js'
 
-export const engine = 'arc-lab/materials-v1'
+export const engine = 'arc-lab/materials-v2'
 export const hz = 480
 export const balls = Object.freeze({
   golf: Object.freeze({
@@ -36,6 +36,26 @@ export const balls = Object.freeze({
   }),
 })
 
+// Exchange only bounded aerodynamic coefficients, never measured outcomes
+// or executable configuration. Every other property stays on the golf preset.
+export function golfWithAero(raw) {
+  const fields = ['dragBase', 'dragSpin', 'dragSlow', 'liftSpin', 'liftLimit']
+  if (
+    !raw ||
+    Object.getPrototypeOf(raw) !== Object.prototype ||
+    Object.keys(raw).length !== fields.length ||
+    fields.some(
+      (key, i) =>
+        !Object.hasOwn(raw, key) ||
+        !Number.isFinite(raw[key]) ||
+        raw[key] < 0 ||
+        raw[key] > [1, 2, 1, 8, 20][i],
+    ) ||
+    raw.dragBase === 0
+  )
+    throw RangeError('Invalid golf calibration. Check the five aerodynamic coefficients.')
+  return { ...balls.golf, aero: { ...golfAero, ...raw } }
+}
 function resolve(table, key, label) {
   if (typeof key === 'object' && key && !Array.isArray(key)) return structuredClone(key)
   if (typeof key === 'string' && Object.hasOwn(table, key)) return table[key]
@@ -88,6 +108,26 @@ function gap({ position }, target, radius) {
   return dot(position, target.normal) - dot(target.point, target.normal) - radius
 }
 
+function slide(state, wall, radius, ground) {
+  const distance = gap(state, wall, radius)
+  if (distance > 1e-10) return state
+  // At the wall-floor junction, constrain motion within the supporting
+  // plane so the wall reaction does not drive a resting ball into the floor.
+  let correction = wall.normal
+  if (ground) {
+    const n = ground.at ? ground.at(state.position[0]).normal : ground.normal
+    const tilt = dot(wall.normal, n)
+    if (Math.abs(tilt) < 1 - 1e-10)
+      correction = wall.normal.map((v, i) => (v - tilt * n[i]) / (1 - tilt * tilt))
+  }
+  const inward = Math.min(0, dot(state.velocity, wall.normal))
+  return {
+    ...state,
+    position: state.position.map((p, i) => p - distance * correction[i]),
+    velocity: state.velocity.map((v, i) => v - inward * correction[i]),
+  }
+}
+
 // Refine a swept crossing using the same dynamics on each side. Recording
 // a contact only on the next image would miss fast impacts by centimeters.
 function crossing(advance, dt, target, radius) {
@@ -110,10 +150,12 @@ export function createShot({
   heightM = 0,
   barrier = null,
   faceMaterial,
+  head,
   terrain,
 }) {
   if (Boolean(delivery) === Boolean(launch))
     throw RangeError('Supply either club delivery or ball launch.')
+  if (launch && head !== undefined) throw RangeError('Head properties require a delivery.')
   if (!Number.isFinite(heightM) || heightM < 0 || heightM > 100)
     throw RangeError('Invalid launch height.')
   const ball = resolve(balls, profile, 'ball')
@@ -156,7 +198,7 @@ export function createShot({
       faceMaterial ??
       (['Driver', '3 Wood', '5 Wood'].includes(delivery.club) ? 'titanium' : 'steel')
     properties.club = {
-      ...clubContact(delivery),
+      ...clubContact(delivery, head),
       material: resolve(materials, face, 'club material'),
     }
     impact('club', properties.club)
@@ -171,6 +213,7 @@ export function createShot({
     if (candidate && gap(state, candidate, ball.radiusM) < -1e-8)
       throw RangeError('Barrier intersects the ball or lies behind it.')
     wall = candidate
+    properties.barrier = candidate
   }
   setBarrier(barrier)
   // A callback can replace a stationary wall between ticks. This does not
@@ -183,15 +226,27 @@ export function createShot({
     while (until - state.time > 1e-12) {
       if (++iterations > 10) throw RangeError('Unresolved simultaneous contacts.')
       const dt = until - state.time
-      const advance = grounded
+      const free = grounded
         ? (h) => followGround(ball, state, ground, air.gravity, h)
         : (h) => airStep(ball, state, air, h, ground.at ? -ground.at(state.position[0]).z : heightM)
+      // A tangent or fully inelastic hit can leave the sphere supported by
+      // the wall. Cancel only inward drift and allow immediate separation.
+      const sliding =
+        wall &&
+        gap(state, wall, ball.radiusM) <= 1e-8 &&
+        Math.abs(dot(state.velocity, wall.normal)) <= 1e-9
+      const advance = sliding
+        ? (h) => slide(free(h), wall, ball.radiusM, grounded ? ground : null)
+        : free
       const next = advance(dt)
       let limit = dt,
         target = null
       for (const obstacle of [wall, grounded ? null : ground]) {
-        if (!obstacle || gap(next, obstacle, ball.radiusM) > 0) continue
-        const hit = crossing(advance, dt, obstacle, ball.radiusM)
+        if (!obstacle || (sliding && obstacle === wall)) continue
+        const bound =
+          obstacle.at?.crossingBound(state.position[0], next.position[0], dt, advance) ?? dt
+        if (bound === dt && gap(next, obstacle, ball.radiusM) > 0) continue
+        const hit = crossing(advance, bound, obstacle, ball.radiusM)
         if (hit <= limit) {
           limit = hit
           target = obstacle
@@ -212,12 +267,13 @@ export function createShot({
       }
       if (dot(state.velocity, target.normal) < -1e-9)
         impact(target === ground ? 'ground' : 'barrier', target)
-      if (target === ground) {
+      if (target === ground || grounded) {
         // Replace hops below 0.1 mm with supported motion. Preserve all
         // tangential velocity and angular velocity for slip resolution.
-        const up = dot(state.velocity, ground.normal)
+        const normal = ground.at ? ground.at(state.position[0]).normal : ground.normal
+        const up = dot(state.velocity, normal)
         grounded = up ** 2 <= 2 * air.gravity * 0.0001
-        if (grounded)
+        if (grounded) {
           state = {
             ...state,
             position: [
@@ -225,9 +281,11 @@ export function createShot({
               state.position[1],
               ground.at ? ground.at(state.position[0]).z : -heightM,
             ],
-            velocity: state.velocity.map((v, i) => v - up * ground.normal[i]),
+            velocity: state.velocity.map((v, i) => v - up * normal[i]),
           }
-      } else if (grounded && Math.abs(state.velocity[2]) > 1e-10) grounded = false
+          if (sliding) state = slide(state, wall, ball.radiusM, ground)
+        }
+      }
     }
     done = grounded && Math.hypot(...state.velocity) === 0 && Math.hypot(...state.omega) === 0
     return state

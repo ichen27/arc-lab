@@ -35,7 +35,7 @@ export const unit = (yaw, pitch) => [
 export const dot = (a, b) => a.reduce((sum, x, i) => sum + x * b[i], 0)
 export const cross = ([x, y, z], [a, b, c]) => [y * c - z * b, z * a - x * c, x * b - y * a]
 
-export function clubContact(delivery) {
+function deliveryFrame(delivery) {
   const { club, clubSpeed, dynamicLoft, attack, face, path, side, height } = delivery
   if (
     !Object.hasOwn(profiles, club) ||
@@ -54,9 +54,38 @@ export function clubContact(delivery) {
   const velocity = unit(path, attack).map((n) => n * clubSpeed * mph)
   if (dot(velocity, normal) <= 0)
     throw RangeError('No forward contact. Reduce dynamic loft or steepness.')
-  // Effective contact mass accounts for head rotation away from center.
-  const massKg = mass / (1 + (side / 50) ** 2 + (height / 38) ** 2)
-  return { normal, velocity, massKg }
+  return { normal, velocity, massKg: mass }
+}
+
+// Principal moments must be positive and satisfy the triangle inequality.
+export function validMoments(moments) {
+  return (
+    Array.isArray(moments) &&
+    moments.length === 3 &&
+    [...moments].every((i) => Number.isFinite(i) && i > 0) &&
+    2 * Math.max(...moments) <= moments.reduce((sum, x) => sum + x, 0)
+  )
+}
+export function clubContact(delivery, head) {
+  const frame = deliveryFrame(delivery)
+  if (head === undefined) {
+    frame.massKg /= 1 + (delivery.side / 50) ** 2 + (delivery.height / 38) ** 2
+    return frame
+  }
+  if (!head || typeof head !== 'object') throw RangeError('Expected head properties.')
+  const { depthM, inertiaKgM2, centerToeM = 0, centerUpM = 0, massKg = frame.massKg } = head
+  if (
+    !Number.isFinite(massKg) ||
+    massKg <= 0 ||
+    ![depthM, centerToeM, centerUpM].every(Number.isFinite) ||
+    depthM < 0 ||
+    !validMoments(inertiaKgM2)
+  )
+    throw RangeError('Check head depth, center and principal moments.')
+  // The delivered angles are already local to the point of contact.
+  const toe = unit(delivery.face + 90, 0)
+  const armM = [depthM, delivery.side / 1000 - centerToeM, delivery.height / 1000 - centerUpM]
+  return { ...frame, massKg, rotation: { toe, armM, inertiaKgM2: [...inertiaKgM2] } }
 }
 
 export function launchAngles({ velocity: v, omega }) {
