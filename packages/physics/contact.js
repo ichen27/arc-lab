@@ -81,6 +81,21 @@ function rebound(a, b, speed) {
   return response(a) * shareA + response(b) * (1 - shareA)
 }
 
+// Peak elastic compression estimate for the unloaded, normal mode. Two
+// linear springs in series see the same force. The reduced mass already
+// includes the moment arm of an eccentric hit. This diagnostic neglects
+// loading losses and tangential coupling, and never modifies the impulse.
+function compressionEstimate(normalMassKg, approach, ball, face) {
+  const compliance = 1 / ball.stiffnessNPerM + 1 / face.stiffnessNPerM
+  const forceN = approach * Math.sqrt(normalMassKg / compliance)
+  return {
+    forceN,
+    normalMassKg,
+    ballM: forceN / ball.stiffnessNPerM,
+    faceM: forceN / face.stiffnessNPerM,
+  }
+}
+
 // Normal points from the surface into the sphere. A finite effective mass
 // recoils freely. A fixed plane is stationary, so neither can add energy.
 export function collide(ball, state, target) {
@@ -158,6 +173,7 @@ export function collide(ball, state, target) {
       point,
       targetOmega,
       targetRotationJ = 0,
+      normalMassKg,
     } = target.rotation
       ? headImpulse(
           target,
@@ -180,6 +196,16 @@ export function collide(ball, state, target) {
       shearImpulse,
       targetVelocity,
       ...(targetOmega ? { targetOmega, targetRotationJ } : {}),
+      ...(target.rotation && !pair
+        ? {
+            compressionEstimate: compressionEstimate(
+              normalMassKg,
+              approach,
+              ball.material,
+              material,
+            ),
+          }
+        : {}),
       restitution,
       beforeJ,
       afterJ,

@@ -59,6 +59,7 @@ export function headImpulse(
   const omega = angularImpulse.map((j, i) => j / inertiaKgM2[i])
   return {
     point: world(local),
+    normalMassKg: 1 / nn,
     targetOmega: world(omega),
     targetRotationJ: dot(angularImpulse, omega) / 2,
   }

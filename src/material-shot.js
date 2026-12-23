@@ -56,9 +56,14 @@ export function studyOptions(source, study, stage = 'all', previousAir, previous
   if (!source.delivery) delete base.impact
   const candidate = {
     ...base,
-    ...(compare('air') ? { aero: study.aero } : {}),
-    ...(compare('impact') && source.delivery ? { impact: study.impact } : {}),
-    ...(compare('ground') ? { tee: study.tee } : {}),
+    ...(stage === 'all' && study.ballProperties !== undefined
+      ? { ballProperties: study.ballProperties }
+      : {}),
+    ...(compare('air') && study.aero !== undefined ? { aero: study.aero } : {}),
+    ...(compare('impact') && source.delivery && study.impact !== undefined
+      ? { impact: study.impact }
+      : {}),
+    ...(compare('ground') && study.tee !== undefined ? { tee: study.tee } : {}),
   }
   return [base, candidate].map((profile) => {
     const options = Object.keys(profile).length

@@ -196,7 +196,8 @@ export function setupMaterials(pause, sourceShot) {
         const profile = JSON.parse(dialog.dataset.golfStudy)
         const canChangeImpact = !!delivery && !!studyOptions(current, profile, 'impact')[1].head
         $('studyImpact').disabled = !canChangeImpact
-        stage.options[0].textContent = canChangeImpact ? 'All stages' : 'Flight + bounce'
+        stage.options[0].textContent =
+          canChangeImpact || profile.ballProperties ? 'All stages' : 'Flight + bounce'
         if (!canChangeImpact && stage.value === 'impact') stage.value = 'all'
         const previous =
           paired && baseline.value === 'prior' ? JSON.parse(dialog.dataset.golfBaseline) : undefined
@@ -207,7 +208,11 @@ export function setupMaterials(pause, sourceShot) {
           : options[1].surface.teeResponse
             ? 'Study substitutes tee turf for fairway. '
             : 'Both use fairway. '
-        const impact = delivery && !canChangeImpact ? 'Standard impact for this club. ' : ''
+        const impact = profile.ballProperties
+          ? 'Study ball properties apply in All stages only. '
+          : delivery && !canChangeImpact
+            ? 'Standard impact for this club. '
+            : ''
         $('materialTip').textContent =
           impact +
           turf +

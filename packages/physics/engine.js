@@ -7,6 +7,7 @@ import {
   ballRadius,
   clubContact,
   impactOptions,
+  withBallProperties,
   cross,
   dot,
   launchAngles,
@@ -69,7 +70,7 @@ export function golfWithAero(raw) {
 // Keep all three calibrations independent. Missing stages preserve their
 // standard properties. Measured launch bypasses the club completely.
 export function golfStudy(input, profile) {
-  const allowed = ['aero', 'impact', 'tee']
+  const allowed = ['aero', 'impact', 'tee', 'ballProperties']
   if (
     !profile ||
     Object.getPrototypeOf(profile) !== Object.prototype ||
@@ -84,7 +85,10 @@ export function golfStudy(input, profile) {
     throw RangeError('Invalid golf study inputs.')
   const options = {
     ...input,
-    ball: profile.aero === undefined ? balls.golf : golfWithAero(profile.aero),
+    ball: withBallProperties(
+      profile.aero === undefined ? balls.golf : golfWithAero(profile.aero),
+      profile.ballProperties,
+    ),
     ...impactOptions(input.delivery, profile.impact, materials),
   }
   if (profile.tee !== undefined) {

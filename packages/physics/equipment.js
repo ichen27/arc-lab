@@ -116,6 +116,12 @@ const responseBounds = {
     minRestitution: [0, 1],
   },
   tangent: { toe: [-1, 1], up: [-1, 1], upPerMm: [-0.05, 0.05] },
+  slipSlope: {
+    referenceDeg: [0, 70],
+    spanDeg: [0.1, 60],
+    toePerDeg: [-0.1, 0.1],
+    upPerDeg: [-0.1, 0.1],
+  },
 }
 const plain = (x) => x && Object.getPrototypeOf(x) === Object.prototype
 function validGroup(values, bounds) {
@@ -131,76 +137,138 @@ function validGroup(values, bounds) {
     )
   )
 }
+// A ball specification is independent of the aerodynamic fit. Keep its
+// dimensions and material consistent through impact, flight, and ground roll.
+export function withBallProperties(ball, spec) {
+  if (spec === undefined) return ball
+  if (
+    !validGroup(spec, {
+      massKg: [0.03, 0.06],
+      radiusM: [0.018, 0.025],
+      inertiaFactor: [0.1, 2 / 3],
+      friction: [0.05, 2],
+      stiffnessNPerM: [5e5, 1e8],
+      restitution: [0, 1],
+      ratePerMps: [0, 0.2],
+    })
+  )
+    throw RangeError('Invalid golf ball properties.')
+  const { massKg, radiusM, inertiaFactor, friction, stiffnessNPerM, restitution, ratePerMps } = spec
+  return {
+    ...ball,
+    massKg,
+    radiusM,
+    inertiaFactor,
+    material: { ...ball.material, friction, stiffnessNPerM, restitution, ratePerMps },
+  }
+}
 function validStrike(strike, pair) {
   return (
     pair &&
     plain(strike) &&
     Object.keys(strike).length > 0 &&
-    Object.entries(strike).every(
-      ([key, values]) =>
-        Object.hasOwn(responseBounds, key) && validGroup(values, responseBounds[key]),
-    ) &&
+    Object.entries(strike).every(([key, values]) => {
+      if (!Object.hasOwn(responseBounds, key)) return false
+      const bounds = responseBounds[key]
+      if (key === 'normalLoss' && plain(values) && Object.hasOwn(values, 'attackSpanDeg'))
+        return validGroup(values, { ...bounds, attackSpanDeg: [0.1, 27] })
+      return validGroup(values, bounds)
+    }) &&
+    (!strike.slipSlope || strike.tangent) &&
     (!strike.normalLoss || strike.normalLoss.minRestitution <= pair.restitution)
   )
 }
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x))
-function applyStrike(delivery, { alignment, normalLoss: loss, tangent }, head, pair) {
+function applyStrike(delivery, { alignment, normalLoss: loss, tangent, slipSlope }, head, pair) {
   if (alignment) head.alignment = { ...alignment }
   const { side, height, dynamicLoft, attack, club } = delivery
-  if (tangent)
-    head.tangent = { toe: tangent.toe, up: clamp(tangent.up + tangent.upPerMm * height, -1, 1) }
+  if (tangent) {
+    // Both slopes use the vertical difference measured at delivery.
+    const delta = slipSlope
+      ? clamp(dynamicLoft - attack - slipSlope.referenceDeg, -slipSlope.spanDeg, slipSlope.spanDeg)
+      : 0
+    head.tangent = {
+      toe: clamp(tangent.toe + delta * (slipSlope?.toePerDeg ?? 0), -1, 1),
+      up: clamp(tangent.up + tangent.upPerMm * height + delta * (slipSlope?.upPerDeg ?? 0), -1, 1),
+    }
+  }
   if (!loss) return
   // This uses the vertical loft difference in the raw delivery, before
   // frame alignment. The 3D approach velocity still sets the rate response.
   const reference = profiles[club][2] + loss.spinLoftOffsetDeg
   const deficit = clamp(reference - (dynamicLoft - attack), 0, loss.maxDeficitDeg)
   const high = clamp(height - loss.highStartMm, 0, loss.highSpanMm)
+  const span = loss.attackSpanDeg ?? 27
   const reduction =
     deficit * (loss.lossPerDeg + high * loss.highLossPerDegMm) +
     loss.sideLossPerMm2 * side ** 2 +
-    loss.lossPerAttackDeg * (attack - loss.attackReferenceDeg)
+    loss.lossPerAttackDeg * clamp(attack - loss.attackReferenceDeg, -span, span)
   pair.restitution = clamp(pair.restitution - reduction, loss.minRestitution, 1)
 }
 
-// Family calibration can change head geometry, inertia and normal response.
-// Keep the preset mass and all other material properties. Validate both
-// families up front so changing clubs cannot reveal a malformed profile.
-export function impactOptions(delivery, families, materials) {
-  if (families === undefined) return {}
+// Validate every entry, even when the batch doesn't use that particular
+// club. Overrides describe a complete head, never individual shot outcomes.
+function checkHead(value, specific) {
   const bounded = (n, min, max) => Number.isFinite(n) && n >= min && n <= max
   const keys = ['depthM', 'centerToeM', 'centerUpM', 'inertiaKgM2']
+  const optional = ['strike']
+  if (specific) optional.push('massKg', 'friction')
+  if (
+    !plain(value) ||
+    !keys.every((key) => Object.hasOwn(value, key)) ||
+    Object.keys(value).length !==
+      keys.length + 1 + optional.filter((key) => Object.hasOwn(value, key)).length ||
+    (Object.hasOwn(value, 'strike') && !validStrike(value.strike, value.normalResponse)) ||
+    (Object.hasOwn(value, 'massKg') && !bounded(value.massKg, 0.1, 0.5)) ||
+    (Object.hasOwn(value, 'friction') && !bounded(value.friction, 0, 2)) ||
+    !bounded(value.depthM, 0, 0.08) ||
+    !bounded(value.centerToeM, -0.03, 0.03) ||
+    !bounded(value.centerUpM, -0.02, 0.02) ||
+    !validMoments(value.inertiaKgM2) ||
+    !value.inertiaKgM2.every((i) => bounded(i, 1e-5, 0.002)) ||
+    !(Object.hasOwn(value, 'normalResponse')
+      ? validNormalResponse(value.normalResponse)
+      : Object.hasOwn(value, 'stiffnessNPerM') && bounded(value.stiffnessNPerM, 1e5, 1e8))
+  )
+    throw RangeError('Invalid golf impact calibration. Check head properties.')
+}
+
+export function impactOptions(delivery, families, materials) {
+  if (families === undefined) return {}
   if (!plain(families) || !Object.keys(families).length)
-    throw RangeError('Invalid golf impact calibration. Supply wood or iron properties.')
+    throw RangeError('Invalid golf impact calibration. Supply family or club properties.')
   for (const [family, value] of Object.entries(families)) {
-    if (
-      !['wood', 'iron'].includes(family) ||
-      !plain(value) ||
-      Object.keys(value).length !== keys.length + 1 + Number(Object.hasOwn(value, 'strike')) ||
-      (Object.hasOwn(value, 'strike') && !validStrike(value.strike, value.normalResponse)) ||
-      !keys.every((key) => Object.hasOwn(value, key)) ||
-      !bounded(value.depthM, 0, 0.08) ||
-      !bounded(value.centerToeM, -0.03, 0.03) ||
-      !bounded(value.centerUpM, -0.02, 0.02) ||
-      !validMoments(value.inertiaKgM2) ||
-      !value.inertiaKgM2.every((i) => bounded(i, 1e-5, 0.002)) ||
-      !(Object.hasOwn(value, 'normalResponse')
-        ? validNormalResponse(value.normalResponse)
-        : Object.hasOwn(value, 'stiffnessNPerM') && bounded(value.stiffnessNPerM, 1e5, 1e8))
-    )
-      throw RangeError('Invalid golf impact calibration. Check family properties.')
+    if (family === 'wood' || family === 'iron') checkHead(value, false)
+    else if (family === 'byClub' && plain(value) && Object.keys(value).length) {
+      for (const [name, head] of Object.entries(value)) {
+        if (!Object.hasOwn(profiles, name))
+          throw RangeError('Invalid golf impact calibration. Unknown club.')
+        checkHead(head, true)
+      }
+    } else throw RangeError('Invalid golf impact calibration. Check family properties.')
   }
   const club = delivery?.club
   if (typeof club !== 'string' || !Object.hasOwn(profiles, club))
     throw RangeError('Golf impact calibration requires a supported club.')
   const wood = club === 'Driver' || club.endsWith(' Wood')
   const family = wood ? 'wood' : 'iron'
-  if (!Object.hasOwn(families, family)) return {}
-  const { normalResponse, stiffnessNPerM, inertiaKgM2, depthM, centerToeM, centerUpM } =
-    families[family]
+  const selected = families.byClub?.[club] ?? families[family]
+  if (!selected) return {}
+  const {
+    normalResponse,
+    stiffnessNPerM,
+    inertiaKgM2,
+    depthM,
+    centerToeM,
+    centerUpM,
+    massKg,
+    friction,
+  } = selected
   const response = normalResponse ? { normalResponse: { ...normalResponse } } : { stiffnessNPerM }
   const head = { depthM, centerToeM, centerUpM, inertiaKgM2: [...inertiaKgM2] }
-  if (families[family].strike)
-    applyStrike(delivery, families[family].strike, head, response.normalResponse)
+  if (massKg !== undefined) head.massKg = massKg
+  if (friction !== undefined) response.friction = friction
+  if (selected.strike) applyStrike(delivery, selected.strike, head, response.normalResponse)
   return {
     head,
     faceMaterial: { ...(wood ? materials.titanium : materials.steel), ...response },

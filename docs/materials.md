@@ -79,7 +79,7 @@ for (const config of [{impact:profile.impact},{aero:profile.aero},{tee:profile.t
 }
 ```
 
-- **Impact** accepts `wood` (driver and fairway woods), `iron` (irons and wedges) or both. A missing family keeps its effective mass response. Supply the geometry above and choose one normal contact law. With `stiffnessNPerM` the rebound combines both materials. With `normalResponse: {restitution: 0.88, ratePerMps: 0.003}` the two coefficients represent the pair directly. Normal restitution at approach speed u is `restitution / (1 + ratePerMps * u)`. The allowed ranges are 0–1 and 0–0.2 s/m respectively. Both laws retain rotational recoil, friction and the energy limit. A fit to launch results cannot identify face stiffness, mass distribution or shaft forces individually. The club preset supplies mass. Impact settings require a delivery. Never use measured launch outcomes as impact inputs.
+- **Impact** accepts `wood` (driver and fairway woods), `iron` (irons and wedges) or both. A club without a named or family entry keeps its effective mass response. Supply the geometry above and choose one normal contact law. With `stiffnessNPerM` the rebound combines both materials. With `normalResponse: {restitution: 0.88, ratePerMps: 0.003}` the two coefficients represent the pair directly. Normal restitution at approach speed u is `restitution / (1 + ratePerMps * u)`. The allowed ranges are 0–1 and 0–0.2 s/m respectively. Both laws retain rotational recoil, friction and the energy limit. A fit to launch results cannot identify face stiffness, mass distribution or shaft forces individually. The club preset supplies mass unless a named head overrides it. Impact settings require a delivery. Never use measured launch outcomes as impact inputs.
 - **Air** keeps the five required settings. Optional `dragLimit` ranges from 0 through 6. At spin ratio s the spin drag term becomes `dragSpin * s / (1 + dragLimit * s)`. Zero keeps the linear curve. This allows the drag increment to level off while preserving zero spin drag at zero spin. Optional `liftLow` (0–6) and `liftScale` (0.005–0.05) must appear together. The additional lift coefficient is `liftLow * s * exp(-s / liftScale)`. It peaks at the specified spin ratio and vanishes at zero spin. Validate height, time, side and descent in addition to carry. Check low-spin and ordinary launches separately.
 - **Tee** specifies a golf ball and turf pair. It replaces the contact response of the fairway control, leaving rolling resistance unchanged. It cannot be applied to other surface presets. The [contact calculation](../packages/physics/turf.js) tips the effective normal toward the incoming ball while the geometric normal continues to define the ground. The tilt tangent is `pitchPerMps * downwardSpeed * tangentialSpeed / speed`. Normal restitution at approach speed u is `restitution / (1 + (ratePerMps * u)²)`. Rolling and slipping components decay exponentially with their separate loss rates times u. The friction-limited impulse permits a bounded reversal of slip. Optional `shearPerMps2` (0–0.005 s²/m²) adds `shearPerMps2 * slipSpeed` to both loss rates before exponentiation. This adds dissipation when a sliding ball compresses the turf. At zero slip the extra loss vanishes. Other rate coefficients use seconds per metre. The returned `contactNormal` defines the frame for restitution. The logged `supportImpulse` removes any remaining motion into the geometric surface.
 - **Evidence** for testing the last stage includes the filmed incoming and outgoing velocities and spin in [Biber et al. (2023), Online Resource 2](https://doi.org/10.1007/s12283-023-00442-4). Their natural tee and artificial turf require separate fits. This implementation uses its own dissipative contact law. A two-dimensional first-bounce test cannot validate lateral deflection, subsequent small hops, green speed, rough, sand or stopping distance. The same pair law continues during later hops as an extrapolation.
@@ -109,3 +109,31 @@ reduction = deficit * (lossPerDeg + high * highLossPerDegMm)
 ```
 
 See [synthetic strike tests](../test/material-strike.test.js) for the exact shape and [coefficient bounds](../packages/physics/equipment.js) for accepted units and ranges. Assess launch and landing errors separately and withhold complete sessions when fitting. A low error on previously fitted strikes does not establish accuracy for new equipment or sensors.
+
+### Equipment for a golf study
+
+Use one profile per physical setup. The optional `impact.byClub` table uses exact supported club names. Each entry supplies a complete head with the same geometry and response fields as a family. Only a named head can set `massKg` and face `friction`. Omit those fields to retain the preset values. A named entry takes precedence over its family. Validation includes all unused entries.
+
+The optional top-level `ballProperties` object specifies one ball for the entire simulation. Supply mass in kg, radius in metres, the dimensionless inertia factor I/(mr²), friction, effective stiffness in N/m, restitution and the rebound rate coefficient in s/m. In the browser comparison, All stages applies the proposed ball. Individual stage comparisons keep the control ball fixed. For an isolated contact test use a direct delivery and record the launch before evaluating flight.
+
+The following synthetic example runs from the repository root. Its values illustrate the units and are unsuitable as specifications of a particular product.
+
+```sh
+node --input-type=module <<'JS'
+import {createShot, golfStudy} from './packages/physics/engine.js'
+const delivery = {club:'7 Iron',clubSpeed:80,dynamicLoft:23,face:2,path:0,attack:-4,side:8,height:2}
+const head = {massKg:0.26,friction:0.13,depthM:0.005,centerToeM:0,centerUpM:0,
+  inertiaKgM2:[0.0003,0.00015,0.00031],stiffnessNPerM:30000000}
+const ballProperties = {massKg:0.0457,radiusM:0.0214,inertiaFactor:0.39,
+  friction:0.40,stiffnessNPerM:1800000,restitution:0.89,ratePerMps:0.003}
+const study = {ballProperties,impact:{byClub:{'7 Iron':head}}}
+const shot = createShot(golfStudy({delivery},study))
+console.log(shot.initial, shot.events[0].compressionEstimate)
+JS
+```
+
+For a rotating head with specified stiffness the club event reports a normal compression estimate. The two compliant bodies carry the same force. The estimate equates incoming normal kinetic energy with elastic energy stored in the two springs, using the eccentric effective mass. It omits tangential coupling and loading losses. It neither measures deflection nor resolves a force history. A direct `normalResponse` replaces the stiffness calculation and omits this estimate. Changing balls with a direct pair calibration requires rechecking that calibration.
+
+Two further bounded terms are available in `strike`. The optional `normalLoss.attackSpanDeg` limits the signed attack difference on either side of its reference. With `tangent`, a `slipSlope` group can change toe and upward slip response with vertical spin loft. Subtract `referenceDeg` from dynamic loft minus attack, limit the signed difference to ±`spanDeg`, and multiply by `toePerDeg` and `upPerDeg`. Add each result to the corresponding coefficient and clamp to [−1, 1] before solving the coupled impulse. The same friction and energy constraints apply.
+
+See [equipment tests](../test/material-equipment.test.js) for precedence, validation, force balance and the comparison controls.
