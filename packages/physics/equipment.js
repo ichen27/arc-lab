@@ -35,8 +35,12 @@ export const unit = (yaw, pitch) => [
 export const dot = (a, b) => a.reduce((sum, x, i) => sum + x * b[i], 0)
 export const cross = ([x, y, z], [a, b, c]) => [y * c - z * b, z * a - x * c, x * b - y * a]
 
-function deliveryFrame(delivery) {
-  const { club, clubSpeed, dynamicLoft, attack, face, path, side, height } = delivery
+function effectiveYaw({ face, side }, alignment) {
+  return alignment ? face + alignment.faceDeg + alignment.faceDegPerMm * side : face
+}
+
+function deliveryFrame(delivery, alignment) {
+  const { club, clubSpeed, dynamicLoft, attack, path, side, height } = delivery
   if (
     !Object.hasOwn(profiles, club) ||
     ![side, height].every(Number.isFinite) ||
@@ -50,7 +54,14 @@ function deliveryFrame(delivery) {
     throw RangeError('Check club, strike and delivery inputs.')
 
   const [mass] = profiles[club]
-  const normal = unit(face, dynamicLoft)
+  // Check raw angles first. Calibration cannot bring a rejected reading into range.
+  if (alignment !== undefined && !validGroup(alignment, responseBounds.alignment))
+    throw RangeError('Invalid face alignment.')
+  const azimuth = effectiveYaw(delivery, alignment)
+  const loft = alignment
+    ? dynamicLoft + alignment.loftDeg + alignment.loftDegPerMm * height
+    : dynamicLoft
+  const normal = unit(azimuth, loft)
   const velocity = unit(path, attack).map((n) => n * clubSpeed * mph)
   if (dot(velocity, normal) <= 0)
     throw RangeError('No forward contact. Reduce dynamic loft or steepness.')
@@ -83,12 +94,79 @@ export function validNormalResponse(pair) {
   )
 }
 
+// Optional calibration of the effective contact frame, normal rebound
+// and relative slip. Coefficients belong to the whole ball/head pair.
+const responseBounds = {
+  alignment: {
+    faceDeg: [-1, 1],
+    loftDeg: [-1.5, 1.5],
+    faceDegPerMm: [-0.1, 0.1],
+    loftDegPerMm: [-0.1, 0.1],
+  },
+  normalLoss: {
+    spinLoftOffsetDeg: [-15, 15],
+    maxDeficitDeg: [1, 60],
+    lossPerDeg: [0, 0.05],
+    highStartMm: [-17, 17],
+    highSpanMm: [1, 34],
+    highLossPerDegMm: [0, 0.01],
+    sideLossPerMm2: [0, 0.002],
+    attackReferenceDeg: [-15, 12],
+    lossPerAttackDeg: [-0.04, 0.04],
+    minRestitution: [0, 1],
+  },
+  tangent: { toe: [-1, 1], up: [-1, 1], upPerMm: [-0.05, 0.05] },
+}
+const plain = (x) => x && Object.getPrototypeOf(x) === Object.prototype
+function validGroup(values, bounds) {
+  return (
+    plain(values) &&
+    Object.keys(values).length === Object.keys(bounds).length &&
+    Object.entries(bounds).every(
+      ([key, [low, high]]) =>
+        Object.hasOwn(values, key) &&
+        Number.isFinite(values[key]) &&
+        values[key] >= low &&
+        values[key] <= high,
+    )
+  )
+}
+function validStrike(strike, pair) {
+  return (
+    pair &&
+    plain(strike) &&
+    Object.keys(strike).length > 0 &&
+    Object.entries(strike).every(
+      ([key, values]) =>
+        Object.hasOwn(responseBounds, key) && validGroup(values, responseBounds[key]),
+    ) &&
+    (!strike.normalLoss || strike.normalLoss.minRestitution <= pair.restitution)
+  )
+}
+const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x))
+function applyStrike(delivery, { alignment, normalLoss: loss, tangent }, head, pair) {
+  if (alignment) head.alignment = { ...alignment }
+  const { side, height, dynamicLoft, attack, club } = delivery
+  if (tangent)
+    head.tangent = { toe: tangent.toe, up: clamp(tangent.up + tangent.upPerMm * height, -1, 1) }
+  if (!loss) return
+  // This uses the vertical loft difference in the raw delivery, before
+  // frame alignment. The 3D approach velocity still sets the rate response.
+  const reference = profiles[club][2] + loss.spinLoftOffsetDeg
+  const deficit = clamp(reference - (dynamicLoft - attack), 0, loss.maxDeficitDeg)
+  const high = clamp(height - loss.highStartMm, 0, loss.highSpanMm)
+  const reduction =
+    deficit * (loss.lossPerDeg + high * loss.highLossPerDegMm) +
+    loss.sideLossPerMm2 * side ** 2 +
+    loss.lossPerAttackDeg * (attack - loss.attackReferenceDeg)
+  pair.restitution = clamp(pair.restitution - reduction, loss.minRestitution, 1)
+}
+
 // Family calibration can change head geometry, inertia and normal response.
 // Keep the preset mass and all other material properties. Validate both
 // families up front so changing clubs cannot reveal a malformed profile.
 export function impactOptions(delivery, families, materials) {
   if (families === undefined) return {}
-  const plain = (x) => x && Object.getPrototypeOf(x) === Object.prototype
   const bounded = (n, min, max) => Number.isFinite(n) && n >= min && n <= max
   const keys = ['depthM', 'centerToeM', 'centerUpM', 'inertiaKgM2']
   if (!plain(families) || !Object.keys(families).length)
@@ -97,7 +175,8 @@ export function impactOptions(delivery, families, materials) {
     if (
       !['wood', 'iron'].includes(family) ||
       !plain(value) ||
-      Object.keys(value).length !== keys.length + 1 ||
+      Object.keys(value).length !== keys.length + 1 + Number(Object.hasOwn(value, 'strike')) ||
+      (Object.hasOwn(value, 'strike') && !validStrike(value.strike, value.normalResponse)) ||
       !keys.every((key) => Object.hasOwn(value, key)) ||
       !bounded(value.depthM, 0, 0.08) ||
       !bounded(value.centerToeM, -0.03, 0.03) ||
@@ -119,14 +198,17 @@ export function impactOptions(delivery, families, materials) {
   const { normalResponse, stiffnessNPerM, inertiaKgM2, depthM, centerToeM, centerUpM } =
     families[family]
   const response = normalResponse ? { normalResponse: { ...normalResponse } } : { stiffnessNPerM }
+  const head = { depthM, centerToeM, centerUpM, inertiaKgM2: [...inertiaKgM2] }
+  if (families[family].strike)
+    applyStrike(delivery, families[family].strike, head, response.normalResponse)
   return {
-    head: { depthM, centerToeM, centerUpM, inertiaKgM2: [...inertiaKgM2] },
+    head,
     faceMaterial: { ...(wood ? materials.titanium : materials.steel), ...response },
   }
 }
 
 export function clubContact(delivery, head) {
-  const frame = deliveryFrame(delivery)
+  const frame = deliveryFrame(delivery, head?.alignment)
   if (head === undefined) {
     frame.massKg /= 1 + (delivery.side / 50) ** 2 + (delivery.height / 38) ** 2
     return frame
@@ -141,10 +223,11 @@ export function clubContact(delivery, head) {
     !validMoments(inertiaKgM2)
   )
     throw RangeError('Check head depth, center and principal moments.')
-  // The delivered angles are already local to the point of contact.
-  const toe = unit(delivery.face + 90, 0)
+  const toe = unit(effectiveYaw(delivery, head.alignment) + 90, 0)
   const armM = [depthM, delivery.side / 1000 - centerToeM, delivery.height / 1000 - centerUpM]
-  return { ...frame, massKg, rotation: { toe, armM, inertiaKgM2: [...inertiaKgM2] } }
+  const rotation = { toe, armM, inertiaKgM2: [...inertiaKgM2] }
+  if (head.tangent !== undefined) rotation.tangent = head.tangent
+  return { ...frame, massKg, rotation }
 }
 
 export function launchAngles({ velocity: v, omega }) {

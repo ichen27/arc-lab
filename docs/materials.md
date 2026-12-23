@@ -93,3 +93,19 @@ A private offline copy can supply a complete HTML-escaped profile in `data-golf-
 For launch, withhold every ball outcome and supply only the measured club delivery and strike. For flight, use the measured launch and score first landing separately. Never call a normalized monitor carry a surveyed landing. For contact, measure incoming and outgoing velocity, spin, angle and time for each ball and surface, across speeds and tensions. Hold out complete sessions and report misses. Neither a matching export nor an energy check establishes agreement with real materials.
 
 The legacy Dimple and Cannon controls preserve numerical comparisons and older saved tests. Private calibrated prediction studies retain their original assumptions. They are deprecated for new material work. The browser experiment and the USD review layers are ineligible for Dimple model training or evaluation.
+
+### Optional strike calibration
+
+A family with a direct `normalResponse` may add a `strike` object. Supply one or more complete groups. Missing groups retain the original solver behavior. Use the same coefficients for every strike in a group. These are empirical responses of the system, including measurement conventions. They do not identify the physical curvature, moment of inertia or friction of a particular club.
+
+- `alignment` adjusts the effective normal and toe basis after validating the measured delivery. Add `faceDeg + faceDegPerMm * side` to face angle and `loftDeg + loftDegPerMm * height` to loft. Velocity and impact location stay fixed.
+- `normalLoss` changes the zero-speed restitution before the normal approach rate law. Compute the deficit as preset dynamic loft plus `spinLoftOffsetDeg` minus the raw vertical difference between delivered loft and attack. Clamp to zero through `maxDeficitDeg`. Clamp height minus `highStartMm` to zero through `highSpanMm`. Subtract the reduction below and clamp restitution to `minRestitution` through one.
+- `tangent` specifies signed tangential restitution on two local axes. Across the face use `toe`. Up the face use `up + upPerMm * height` clamped to −1 through +1. The desired post-contact slip on each axis is the negative coefficient times its incoming slip. Zero targets sticking. The coupled impulse still respects head recoil, the shared Coulomb limit and the energy check. A saturated contact can miss the requested slip.
+
+```text
+reduction = deficit * (lossPerDeg + high * highLossPerDegMm)
+          + sideLossPerMm2 * side²
+          + lossPerAttackDeg * (attack - attackReferenceDeg)
+```
+
+See [synthetic strike tests](../test/material-strike.test.js) for the exact shape and [coefficient bounds](../packages/physics/equipment.js) for accepted units and ranges. Assess launch and landing errors separately and withhold complete sessions when fitting. A low error on previously fitted strikes does not establish accuracy for new equipment or sensors.

@@ -153,7 +153,7 @@ export function collide(ball, state, target) {
     : 0
   if (target.rotation && (fixed || retention !== 1 || grip !== 1))
     throw RangeError('A rotating head requires a finite mass and point contact.')
-  function response(restitution) {
+  function response(restitution, tangentScale = 1) {
     const {
       point,
       targetOmega,
@@ -166,6 +166,7 @@ export function collide(ball, state, target) {
           invMass,
           1 / (k * m),
           friction(ball.material, material),
+          tangentScale,
         )
       : { point: normal.map((n, i) => n * jn - slip[i] * gain) }
     const impulse = add(point, shearImpulse, 1)
@@ -186,18 +187,23 @@ export function collide(ball, state, target) {
     }
   }
   let result = response(requested)
-  // For nearly elastic eccentric contacts, enforcing both full normal
-  // restitution and sticking can create energy. Re-solve the whole impulse
-  // for a passive coefficient, preserving momentum and the friction limit.
+  // Re-solve all restitution targets together. With directional slip,
+  // setting normal restitution alone to zero need not be passive. At
+  // zero scale the target is fully inelastic on all three axes.
   if (target.rotation && result.afterJ > beforeJ + tolerance) {
-    let hi = requested
-    result = response(0)
+    let lo = 0,
+      hi = 1
+    result = response(0, 0)
     for (let i = 0; i < 48; i++) {
-      const mid = (result.restitution + hi) / 2
-      const attempt = response(mid)
+      const mid = (lo + hi) / 2
+      const attempt = response(requested * mid, mid)
       if (attempt.afterJ > beforeJ) hi = mid
-      else result = attempt
+      else {
+        lo = mid
+        result = attempt
+      }
     }
+    if (target.rotation.tangent) result.tangentScale = lo
     result.requestedRestitution = requested
   }
   return passive(result)
