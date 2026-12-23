@@ -55,7 +55,7 @@ export function studyOptions(source, study, stage = 'all', previousAir, previous
       : { aero: previousAir }
   if (!source.delivery) delete base.impact
   const candidate = {
-    ...base,
+    ...(stage === 'all' ? {} : base),
     ...(stage === 'all' && study.ballProperties !== undefined
       ? { ballProperties: study.ballProperties }
       : {}),

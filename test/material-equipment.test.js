@@ -159,3 +159,18 @@ test('Invalid hidden heads and ball outcomes fail validation before selection', 
     )
   }
 })
+test('Full studies start from standard equipment regardless of the comparison baseline', () => {
+  for (const current of [delivery, undefined]) {
+    const source = { input: editorDefaults, delivery: current, atmosphere: {} }
+    for (const [prior, trial] of [
+      [{ impact }, { ballProperties }],
+      [{ ballProperties }, { impact }],
+    ]) {
+      const [, independent] = studyOptions(source, trial)
+      const [, paired] = studyOptions(source, trial, 'all', undefined, prior)
+      assert.deepEqual(paired, independent)
+      const [base, isolated] = studyOptions(source, trial, 'air', undefined, prior)
+      assert.deepEqual(isolated, base)
+    }
+  }
+})

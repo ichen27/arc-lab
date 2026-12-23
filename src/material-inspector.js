@@ -197,22 +197,25 @@ export function setupMaterials(pause, sourceShot) {
         const canChangeImpact = !!delivery && !!studyOptions(current, profile, 'impact')[1].head
         $('studyImpact').disabled = !canChangeImpact
         stage.options[0].textContent =
-          canChangeImpact || profile.ballProperties ? 'All stages' : 'Flight + bounce'
+          delivery || profile.ballProperties ? 'All stages' : 'Flight + bounce'
         if (!canChangeImpact && stage.value === 'impact') stage.value = 'all'
         const previous =
           paired && baseline.value === 'prior' ? JSON.parse(dialog.dataset.golfBaseline) : undefined
         const options = studyOptions(current, profile, stage.value, golfAero, previous)
         shots = options.map(simulateShot)
         const turf = options[0].surface.teeResponse
-          ? 'Both use tee turf on level ground. '
+          ? options[1].surface.teeResponse
+            ? 'Both use tee turf on level ground. '
+            : 'Study substitutes fairway for tee turf. '
           : options[1].surface.teeResponse
             ? 'Study substitutes tee turf for fairway. '
             : 'Both use fairway. '
-        const impact = profile.ballProperties
-          ? 'Study ball properties apply in All stages only. '
-          : delivery && !canChangeImpact
-            ? 'Standard impact for this club. '
-            : ''
+        const impact =
+          profile.ballProperties || previous?.ballProperties
+            ? 'Single-stage comparisons keep the baseline ball. '
+            : delivery && !options[1].head
+              ? 'Standard impact for this club. '
+              : ''
         $('materialTip').textContent =
           impact +
           turf +
