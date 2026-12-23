@@ -1,6 +1,6 @@
 # Arc Lab
 
-Arc Lab is a browser-based golf physics lab and replay viewer for [Dimple](https://github.com/ichen27/golf-launch-monitor-ios). Move a strike across the clubface, change the wind or swap flight solvers. Pin the original shot to see where the paths diverge and how much of the difference comes after the first bounce.
+Arc Lab is a browser-based golf physics lab and replay viewer for [Dimple](https://github.com/ichen27/golf-launch-monitor-ios). Move a strike across the clubface, change the wind or compare the same swing with two different balls. Pin the original shot to see where the paths diverge and how much of the difference comes after the first bounce.
 
 **[Download the standalone app](https://github.com/ichen27/arc-lab/raw/refs/heads/main/examples/arc-lab.html)** · [Import a Dimple shot](#replay-a-dimple-export) · [Omniverse videos](#from-arc-lab-physics-to-omniverse) · [Set up Unity](docs/unity.md#run-locally) · [Physics model](docs/model.md) · [Validation](docs/validation.md)
 
@@ -10,9 +10,11 @@ Arc Lab is a browser-based golf physics lab and replay viewer for [Dimple](https
 
 Save [arc-lab.html](examples/arc-lab.html) with GitHub’s **Download raw file** button and open it locally. The file includes its scripts, graphics and typeface. No camera, account or network connection is needed to run the simulation.
 
-1. Choose **Club impact** and pin the centered **7 Iron · Example**. The simulated carry is **191.7 yd**.
+Open **Club impact → Physics → Compare materials** to try a golf ball and a foam ball against a screen, padded wall or concrete, or compare their carry in open space. [Shared engine, examples and limitations](docs/materials.md). [Golf studies](docs/materials.md#golf-studies) isolate clubhead recoil, aerodynamic drag and the first bounce with independent property inputs.
+
+1. Choose **Club impact** and pin the centered **7 Iron · Example**. The simulated carry is **189.3 yd**.
 2. Drag the strike **20 mm toward the toe**. For an exact offset, focus the clubface, press Home, then press the left arrow 20 times. All other inputs stay fixed.
-3. Carry drops to **186.0 yd** in this model. Switch to **Top** to compare the curves. **Save test** preserves both paths. [Download the comparison CSV](examples/strike.csv).
+3. Carry drops to **183.9 yd** in this model. Switch to **Top** to compare the curves. **Save test** preserves both paths. [Download the comparison CSV](examples/strike.csv).
 
 | Setup | What you can do |
 | --- | --- |
@@ -121,7 +123,7 @@ Choose **Club impact** or append `#impact` to the app URL. Recenter the strike, 
 
 Select **Ball launch** and Reset. The two modes share wind, surface, physics and the pinned shot. Each keeps its own inputs until reset.
 
-1. **Compare engines.** Pin the default driver. Under Physics change Dimple to Cannon. With identical aerodynamic forces the example carries 235.5 and 234.7 yards respectively.
+1. **Compare engines.** Pin the default driver. Under Physics select Dimple and then Cannon for a legacy benchmark. With identical aerodynamic forces those two presets carry 235.5 and 234.7 yards respectively.
 2. **Remove lift.** Switch back to Dimple, set lift strength to 0% and select Side. The example now carries 148.1 yards. Turning off drag as well produces a gravity-only airborne path for checking the solver. Gravity-only scenes are [deprecated for Dimple models](#deprecated-omniverse-examples).
 3. **Bend a shot.** Reset, select Top and change spin axis to +15°. Compare with −15°. Launch direction changes the starting line. Spin axis changes the direction of lift.
 4. **Compare surfaces.** Pin a fairway shot and change Conditions to Bunker. Check the total distance after the bounce and roll.
@@ -146,7 +148,7 @@ Open [the local app](http://127.0.0.1:8962). The server reads built files at sta
 
 ## Status and limits
 
-The public solvers simulate a regulation ball over level ground using illustrative coefficients. The Unity map explorer shows terrain and elevation separately. Flying over a slope leaves the replay surface level. The standard ground response approximates one bounce and roll. Try [atmosphere and wind shear](docs/weather.md) in Conditions and [experimental turf](docs/ground.md) in Physics for repeated impacts, spin and skid. High winds and extreme force settings are experiments. Agreement between solvers does not verify real landing accuracy. See the [model and input conventions](docs/model.md) and [validation notes](docs/validation.md).
+New shots use the shared material engine over level ground. The two legacy reference modes remain available for earlier comparisons. The editor uses illustrative coefficients. The [material API](docs/materials.md#optional-measured-properties-in-materials-v2) accepts measured head inertia and a separate golf flight calibration for controlled tests. The Unity map explorer shows terrain and elevation separately. Flying over a slope leaves the replay surface level. The standard ground response approximates one bounce and roll. Try [atmosphere and wind shear](docs/weather.md) in Conditions and [experimental turf](docs/ground.md) in Physics for repeated impacts, spin and skid. High winds and extreme force settings are experiments. Agreement between solvers does not verify real landing accuracy. See the [model and input conventions](docs/model.md) and [validation notes](docs/validation.md).
 
 ## Files
 

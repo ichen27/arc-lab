@@ -402,6 +402,7 @@
             </div>
           </div>
           <div id="physics" hidden>
+            <button id="materials" class="outline"><i data-icon="box"></i>Compare materials</button>
             <label class="groundMode"
               ><input type="checkbox" id="turf" /> Experimental turf
               <small>Repeated bounce and skid</small></label
@@ -600,6 +601,85 @@
         </div>
       </form>
     </dialog>
+    <dialog id="materialInspector" aria-labelledby="materialTitle">
+      <div class="heading">
+        <h2 id="materialTitle">Compare materials</h2>
+        <button class="icon" type="button" id="closeMaterials" aria-label="Close materials">
+          <i data-icon="close"></i>
+        </button>
+      </div>
+      <div class="testFields">
+        <p id="materialSource"></p>
+        <div id="materialCalibration" hidden>
+          <label
+            >Golf ball flight · comparison only
+            <select id="materialAero">
+              <option value="private">Private calibration</option>
+              <option value="standard">Standard coefficients</option>
+            </select>
+          </label>
+        </div>
+        <div id="studyControls" class="airPairs" hidden>
+          <label
+            >Change in study
+            <select id="studyStage">
+              <option value="all">All stages</option>
+              <option value="impact" id="studyImpact">Club impact only</option>
+              <option value="air">Flight only</option>
+              <option value="ground">First bounce only</option>
+            </select>
+          </label>
+          <label id="studyBaseLabel"
+            >Baseline air
+            <select id="studyBaseline">
+              <option value="standard">Standard</option>
+              <option value="prior">Prior calibration</option>
+            </select>
+          </label>
+        </div>
+        <div id="materialBarrierFields" class="airPairs">
+          <label
+            >Barrier<select id="materialBarrier">
+              <option value="open">Open space</option>
+              <option value="screen" selected>Impact screen</option>
+              <option value="pad">Padded wall</option>
+              <option value="concrete">Concrete</option>
+            </select></label
+          >
+          <label
+            >Distance (m)<input
+              id="materialDistance"
+              type="number"
+              min="0.1"
+              max="500"
+              step="any"
+              required
+              value="3"
+          /></label>
+        </div>
+        <p id="materialError" role="alert" hidden></p>
+        <svg
+          id="materialChart"
+          viewBox="0 0 480 148"
+          role="img"
+          aria-label="Side view in metres. Height and downrange distance use separate scales."
+        ></svg>
+        <table id="materialResults" aria-label="Simulated ball properties and outcomes">
+          <thead>
+            <tr>
+              <th scope="col">Side view</th>
+              <th scope="col">Golf ball</th>
+              <th scope="col">Foam ball</th>
+            </tr>
+          </thead>
+          <tbody aria-live="polite"></tbody>
+        </table>
+        <p class="tip" id="materialTip">
+          Illustrative settings. Foam and contact properties are unmeasured. Negative positions are
+          behind the tee.
+        </p>
+      </div>
+    </dialog>
     <dialog id="airEditor" aria-labelledby="airTitle">
       <form id="airForm">
         <div class="heading">
@@ -786,11 +866,12 @@
           curves right. Negative angles bend left. Launch direction sets the initial line, while
           spin axis tilts the lift force.
         </p>
-        <h3>Compare the engines</h3>
+        <h3>Compare materials</h3>
         <p>
-          Dimple uses a midpoint calculation. Cannon uses a rigid body with the same applied forces
-          and no extra damping. Both take 100 steps per second in flight and use the same ground
-          model. A small difference in carry is expected from the two ways of stepping through time.
+          Arc Lab advances each shot at 480 Hz. Use Physics to compare a golf ball and an
+          illustrative foam ball with the same club delivery or the same launch. The two legacy
+          steppers reproduce older reference runs. Private predictions retain their calibrated
+          reference settings.
         </p>
         <p>
           Set lift and drag to zero for a gravity-only flight. With the same launch speed and angle,
@@ -822,9 +903,10 @@
         <p>
           The standard simulation uses a 45.93 g regulation ball, level ground, uniform wind,
           illustrative club presets and public aerodynamic coefficients. Lift and drag scale the
-          calculated forces. Spin decays exponentially. Turf settings approximate one hop and roll.
-          Use Conditions to adjust air density and wind shear. The experimental turf model in
-          Physics adds repeated bounces and contact friction. Both studies require field validation.
+          calculated forces. Spin decays exponentially. Use Conditions to adjust density and wind
+          shear. The shared engine carries spin through each bounce, skid and roll. Off-center
+          strikes change effective head mass. The editor has no measured head inertia, so clubhead
+          twist and gear effect remain outside its predictions.
         </p>
         <p>
           CSV exports include available delivery inputs, launch settings and position samples in

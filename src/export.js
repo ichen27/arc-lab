@@ -67,7 +67,7 @@ export function csv(current, pinned, trackman, reference) {
     ]
     const air = shot.atmosphere
     const events = new Map(shot.ground?.contacts.map((c) => [c.t, c]))
-    for (const q of shot.path) {
+    for (const [i, q] of shot.path.entries()) {
       const event = events.get(q.t)
       const calculated =
         !shot.profile || ['Arc Lab', 'Weather study', 'Experimental turf'].includes(shot.profile)
@@ -80,6 +80,8 @@ export function csv(current, pinned, trackman, reference) {
         ...[q.t, q.x, q.y, q.z, q.speed].map((v) => v.toFixed(6)),
         phase,
         [
+          'Arc Lab materials v1',
+          'Arc Lab materials v2',
           'Dimple saved',
           'Dimple calibrated',
           'Weather study',
@@ -88,9 +90,10 @@ export function csv(current, pinned, trackman, reference) {
         ].includes(shot.profile || 'Arc Lab')
           ? shot.profile || 'Arc Lab'
           : 'Imported',
-        calculated && q.t <= shot.hang
-          ? (shot.input.spin * Math.exp((-shot.input.decay * q.t) / 100)).toFixed(3)
-          : '',
+        shot.ground?.airborneSpinRpm?.[i]?.toFixed(3) ??
+          (calculated && q.t <= shot.hang
+            ? (shot.input.spin * Math.exp((-shot.input.decay * q.t) / 100)).toFixed(3)
+            : ''),
         event ? ((Math.hypot(...event.omega) * 30) / Math.PI).toFixed(3) : '',
         event ? event.velocity[2].toFixed(6) : '',
         shot.profile === 'Experimental turf' ? 1 : 0,

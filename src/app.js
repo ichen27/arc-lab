@@ -38,12 +38,14 @@ import {
 } from 'lucide'
 import { predict, requestDelivery, requestAero } from './storage.js'
 import { renderComparison, spinComparison } from './comparison.js'
-import { initial, clubs, surfaces, limits, foot, mph, sample } from './physics.js'
+import { materialShot, editorDefaults } from './material-shot.js'
+import { clubs, surfaces, limits, foot, mph, sample } from './physics.js'
 import { createScene } from './scene.js'
 import { profiles, stock, deliveryLimits, example, chipExample, impactShot } from './impact.js'
 import { enableStrike, showStrike, drawImpact, strikeLabel } from './diagrams.js'
 import { createStudio } from './replay/studio.js'
 import { address, replayEnd, replayPreview, swingEvents } from './replay/motion.js'
+import { setupMaterials } from './material-inspector.js'
 import { setupConditions, conditionDiff } from './conditions.js'
 import { setupLibrary } from './library.js'
 import { unpackShot } from '../packages/physics/contract.js'
@@ -110,7 +112,7 @@ let studio
 const inStudio = () => view === 'Studio' && !inspect
 const startTime = () => (inStudio() ? address : 0)
 const endTime = () => replayEnd(shot, inStudio() ? pin : null, inStudio() ? trackman : null)
-const settings = { ...initial }
+const settings = { ...editorDefaults }
 const delivery = { ...example }
 function setDelivery(preset) {
   delete delivery.chip
@@ -209,7 +211,11 @@ for (const [panel, keys] of Object.entries(controls))
         '"></select></div>'
       block.lastChild.append(icon('chevron'))
       const sel = $(key)
-      option(sel, key === 'engine' ? ['Dimple', 'Cannon'] : Object.keys(surfaces))
+      if (key === 'engine') {
+        sel.add(new Option('Arc Lab · Materials', 'Materials'))
+        sel.add(new Option('Dimple · Legacy', 'Dimple'))
+        sel.add(new Option('Cannon · Legacy', 'Cannon'))
+      } else option(sel, Object.keys(surfaces))
       sel.onchange = () => {
         settings[key] = sel.value
         conditionsChanged()
@@ -282,7 +288,7 @@ tip(
 )
 tip(
   'physics',
-  'Both engines use the same forces. Experimental turf adds signed slip, spin and repeated bounces on level ground. Parameters are illustrative.',
+  'Arc Lab uses the same contact and air physics as the Omniverse review. Coefficients are illustrative. Legacy options reproduce earlier comparisons.',
 )
 const metrics = {
   carry: ['Carry', 'yd'],
@@ -296,7 +302,7 @@ function results() {
   if (shot.ground) {
     const { contacts } = shot.ground
     $('contactSummary').textContent =
-      'Experimental turf · ' +
+      (shot.input.engine === 'Materials' ? 'Materials · ' : 'Experimental turf · ') +
       contacts.length +
       ' contacts · ' +
       contacts[0].velocity[2].toFixed(2) +
@@ -433,6 +439,7 @@ function busy(value) {
     'jsonTest',
     'manualMode',
     'clubMode',
+    'materials',
   ])
     $(id).disabled = value
   $('display').inert = value
@@ -458,6 +465,12 @@ async function update(frozen = null, changed = true, sourceOverride) {
   if (hasModel && recorded && !keepReference) predicting = true
 
   pause()
+  // Private calibrated comparisons have their own frozen benchmark settings.
+  const benchmark = predicting || recorded
+  $('engine').options[0].disabled = Boolean(benchmark)
+  if (benchmark && settings.engine === 'Materials') settings.engine = 'Dimple'
+  $('turf').parentElement.hidden = settings.engine === 'Materials'
+  if (settings.engine === 'Materials') $('turf').checked = false
   for (const sync of Object.values(edits)) sync()
   const values = [settings.speed, settings.loft, settings.spin]
   $('club').value =
@@ -486,7 +499,7 @@ async function update(frozen = null, changed = true, sourceOverride) {
         const result = await predict(
           {
             ...environment.options(),
-            input: source.input,
+            input: { ...source.input, engine: settings.engine },
             delivery: source.delivery,
             recorded: keepReference ? reference : undefined,
           },
@@ -507,11 +520,20 @@ async function update(frozen = null, changed = true, sourceOverride) {
         }
       }
     } else {
-      shot = sourceOverride
-        ? { ...environment.run(sourceOverride.input), delivery: sourceOverride.delivery }
-        : clubMode
-          ? impactShot(settings, delivery, environment.run)
-          : environment.run(settings)
+      if (settings.engine === 'Materials') {
+        const current = sourceOverride?.input ?? settings
+        shot = materialShot(
+          current,
+          !sourceOverride && clubMode ? delivery : undefined,
+          environment.options().atmosphere,
+        )
+        if (sourceOverride?.delivery) shot.delivery = sourceOverride.delivery
+      } else
+        shot = sourceOverride
+          ? { ...environment.run(sourceOverride.input), delivery: sourceOverride.delivery }
+          : clubMode
+            ? impactShot(settings, delivery, environment.run)
+            : environment.run(settings)
     }
   } catch (error) {
     $('board').hidden = true
@@ -533,7 +555,7 @@ async function update(frozen = null, changed = true, sourceOverride) {
     $('display').style.opacity = clubMode ? '' : '.25'
     for (const el of $('views').children) el.disabled = true
     $('expand').disabled = !document.body.classList.contains('expanded')
-    for (const id of ['launchShot', 'pin', 'export']) $(id).disabled = true
+    for (const id of ['launchShot', 'pin', 'export', 'materials']) $(id).disabled = true
     return
   }
   for (const el of $('views').children) el.disabled = false
@@ -551,7 +573,7 @@ async function update(frozen = null, changed = true, sourceOverride) {
   $('display').inert = false
   $('display').style.opacity = ''
   $('warning').hidden = true
-  for (const id of ['launchShot', 'pin', 'export']) $(id).disabled = false
+  for (const id of ['launchShot', 'pin', 'export', 'materials']) $(id).disabled = false
   $('windinfo').lastElementChild.textContent = windLabel(settings.wind, settings.bearing)
   results()
   library.refresh(changed)
@@ -620,7 +642,7 @@ $('pin').onclick = () => {
 $('reset').onclick = () => {
   if (library.active()) return library.restoreOriginal()
   environment.reset()
-  Object.assign(settings, initial)
+  Object.assign(settings, editorDefaults)
   setDelivery(example)
   $('profile').selectedIndex = 0
   $('club').selectedIndex = 0
@@ -757,6 +779,7 @@ $('predict').onclick = () => {
   const source = sourceShot()
   if (source && !pending && !clubMode) Object.assign(settings, source.input)
   predicting = !predicting
+  if (!predicting) settings.engine = editorDefaults.engine
   if (!library.active())
     history.replaceState(
       null,
@@ -843,6 +866,23 @@ async function route() {
         : 'Exploring practice maps requires the Dimple v5 player.'
     return
   }
+  if (hash === '#materials') {
+    if (library.active()) $('leaveTest').click()
+    history.replaceState(null, '', hash)
+    predicting = false
+    reference = pin = trackman = null
+    Object.assign(settings, editorDefaults)
+    environment.reset()
+    setDelivery(example)
+    $('profile').value = 'example'
+    await selectMode(true)
+    if (location.hash === hash && shot) {
+      document.querySelector('[data-panel="physics"]').click()
+      $('materials').click()
+      history.replaceState(null, '', '#impact')
+    }
+    return
+  }
   if (hash === '#engine' && globalThis.DimpleEngine) {
     if (library.active()) $('leaveTest').click()
     predicting = hasModel
@@ -877,7 +917,7 @@ async function route() {
     }
     return
   }
-  if (hasModel && ['', '#predict', '#predict-club'].includes(hash)) {
+  if (hasModel && ['#predict', '#predict-club'].includes(hash)) {
     if (library.active()) $('leaveTest').click()
     predicting = true
     history.replaceState(null, '', hash === '#predict-club' ? '#predict-club' : '#predict')
@@ -890,7 +930,7 @@ async function route() {
     (!shot &&
       hasUnity &&
       document.body.dataset.library === 'private' &&
-      ['', '#unity', '#studio', '#studio-launch'].includes(hash))
+      ['#unity', '#studio', '#studio-launch'].includes(hash))
   ) {
     const opened = await library.resume(direct?.[1], hash)
     if (opened || location.hash !== hash) return
@@ -972,6 +1012,7 @@ function conditionsChanged() {
   update(null, true, { input, delivery: current.delivery })
 }
 const environment = setupConditions(pause, conditionsChanged)
+setupMaterials(pause, sourceShot)
 const library = setupLibrary({
   pause,
   shots: () => ({ shot, pin, trackman, reference }),
@@ -1008,7 +1049,7 @@ const library = setupLibrary({
     trackman = null
     pin = null
     environment.reset()
-    Object.assign(settings, initial)
+    Object.assign(settings, editorDefaults)
     setDelivery(example)
     $('profile').selectedIndex = 0
     history.replaceState(null, '', '#launch')

@@ -4,6 +4,8 @@ Run `bash ci/run.sh` on Node 24. The GitHub-hosted Linux job runs the same comma
 
 ## Physics checks
 
+Start fresh shots with [Arc Lab · Materials](materials.md). Open #materials, switch among the four barrier settings, and compare carry in open space and speed and spin after impact. Verify the same club delivery in both columns. In private golf studies check that the impact option is disabled without a matching club family, air alone preserves launch and tee contact alone preserves the first landing. Switch to First bounce only to see the first hop. The fixture comparisons below exercise legacy compatibility. Run `node --test test/material*.test.js` for conservation of momentum, contact energy, friction limits, barrier changes, terrain crossings and grade timing. In private calibrated copies, switch the golf air profile in open space and verify that foam, launch and the original editor shot stay fixed.
+
 Arc Lab uses a gravity-only path to check the integrator against a known answer. Comparing implementations of the same impact equations can catch software regressions. Measuring realism requires independent observations of club delivery, ball launch and the motion after contact with a surface.
 
 **Deprecated for Dimple models.** The gravity-only venues, impact-only renders and older procedural scenes may be inspected as historical examples. Only [verified `coupled-7i-1` scenes and approved derivatives](../README.md#from-arc-lab-physics-to-omniverse) may supply synthetic training or evaluation data. Arc Lab’s browser experiments and Unity replays remain separate from those inputs.
@@ -29,8 +31,8 @@ The suite also checks both engines against the analytic gravity-only trajectory,
 
 ## Club impact checks
 
-1. Load `#impact` directly. The 7 iron example starts with club speed 92.2 mph, dynamic loft 24.9°, attack −5.4°, face 0.2° right and club path 1.4° left. Check 1.6° open to path, 30.3° spin loft, 122.5 mph ball speed and 4,948 rpm.
-2. Pin it and drag to 20 mm toe. Check the two markers, 186.0 yd carry and the [export](../examples/strike.csv). Move up 1 mm with the keyboard, recenter with Home and tap below center on the heel side. Recenter and change all five delivery inputs. Check the angle signs and the two paths in Top. Play, pause, return to Impact and expand.
+1. Load `#impact` directly. The 7 iron example starts with club speed 92.2 mph, dynamic loft 24.9°, attack −5.4°, face 0.2° right and club path 1.4° left. Check 1.6° open to path, 30.3° spin loft, 122.7 mph ball speed and 6,343 rpm.
+2. Pin it and drag to 20 mm toe. Check the two markers, 183.9 yd carry and the [export](../examples/strike.csv). Move up 1 mm with the keyboard, recenter with Home and tap below center on the heel side. Recenter and change all five delivery inputs. Check the angle signs and the two paths in Top. Play, pause, return to Impact and expand.
 3. Change wind and engine, then alternate between Ball launch and Club impact. Check that delivery and manual launch settings persist independently, conditions are shared, and both kinds of shots can be pinned.
 4. Try the driver with face set to 20°. The unsupported spin axis should leave the delivery diagrams editable and disable playback and export. Reset should restore a valid launch with the pin intact.
 5. Repeat at phone width. Tap the face, check the summary and use View impact. Open the standalone file with networking disabled and verify launch, pinning and playback.
@@ -59,7 +61,7 @@ The automated suite verifies the world and time mapping, contact point and face 
 2. Open the seven-iron opposite-curves example from within replay. Check the pinned and current paths, the Trail switch and backward seeking. Try the fairway and bunker example. At Rest the pinned ball should have finished rolling too. If working with an authorized paired archive, check its amber landing reference and preserve the original file.
 3. Use the face-on, tracking and free cameras at desktop and phone widths. Check pause, zoom, expand and switching to a diagram. Resize while paused. Confirm that inputs remain usable after loading Unity.
 4. Block the loader request and check the error message and the Side and Top controls. Confirm the offline HTML and a server without a player offer charts only.
-5. On a private instance open the home page and verify the first comparison appears at Apex. Open Next test and refresh. Check the same test returns, its legend matches its available paths and Play starts at address.
+5. On a private instance open the home page and verify Arc Lab Materials is selected. Open an archived comparison and check its apex. Open Next test and refresh. Check the same test returns, its legend matches its available paths and Play starts at address.
 
 6. With v2 or later, enter **Woods ’19** while paused on a pair. Switch between all three sculpture cameras, zoom and return. Check that time, camera, pin and metrics survive. The timeline and shot data are hidden during inspection. Verify that v1 omits this control.
 7. Open `#iron-study`, replay from Setup, step through Impact, and compare Top and Finish from both Down the line and Face on. On v3, confirm that the 2019 player appears in all four studies. Compare the tall 8-iron finish against the low chip finish, then change to each full wedge and check the iron sequence returns. Switch between comparisons and a single wood. Check the active delivery drives the corresponding swing. Save and reopen the chip to verify the choice persists. Check the portable GLB in Blender and verify that it has no animation or skin.
