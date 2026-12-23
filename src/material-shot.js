@@ -30,6 +30,7 @@ function applyControls(base, { drag, lift, decay }) {
       dragSpin: a.dragSpin * (drag / 100),
       dragSlow: a.dragSlow * (drag / 100),
       liftSpin: a.liftSpin * (lift / 100),
+      ...(a.liftLow === undefined ? {} : { liftLow: a.liftLow * (lift / 100) }),
       spinDecayPerS: a.spinDecayPerS * (decay / initial.decay),
     },
   }
@@ -42,12 +43,17 @@ export function materialOptions(source, profile = 'golf', golfAero) {
 
 // Compare one variable at a time or the complete study. The baseline and
 // candidate always share delivery (or supplied launch), air and editor controls.
-export function studyOptions(source, study, stage = 'all', previousAir) {
+export function studyOptions(source, study, stage = 'all', previousAir, previousStudy) {
   if (!['all', 'impact', 'air', 'ground'].includes(stage))
     throw new RangeError('Unknown study stage.')
   const env = { ...environment(source), surface: 'fairway' }
   const compare = (key) => stage === 'all' || stage === key
-  const base = previousAir === undefined ? {} : { aero: previousAir }
+  const base = previousStudy
+    ? { ...previousStudy }
+    : previousAir === undefined
+      ? {}
+      : { aero: previousAir }
+  if (!source.delivery) delete base.impact
   const candidate = {
     ...base,
     ...(compare('air') ? { aero: study.aero } : {}),

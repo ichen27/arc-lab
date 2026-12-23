@@ -43,6 +43,10 @@ export const balls = Object.freeze({
 export function golfWithAero(raw) {
   const limits = { dragBase: 1, dragSpin: 2, dragSlow: 1, liftSpin: 8, liftLimit: 20 }
   if (raw && Object.hasOwn(raw, 'dragLimit')) limits.dragLimit = 6
+  if (raw && Object.hasOwn(raw, 'liftLow')) {
+    limits.liftLow = 6
+    limits.liftScale = 0.05
+  }
   const fields = Object.keys(limits)
   if (
     !raw ||
@@ -55,7 +59,8 @@ export function golfWithAero(raw) {
         raw[key] < 0 ||
         raw[key] > limits[key],
     ) ||
-    raw.dragBase === 0
+    raw.dragBase === 0 ||
+    (Object.hasOwn(raw, 'liftLow') && raw.liftScale < 0.005)
   )
     throw RangeError('Invalid golf calibration. Check the aerodynamic coefficients.')
   return { ...balls.golf, aero: { ...golfAero, ...raw } }

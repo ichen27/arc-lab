@@ -66,28 +66,47 @@ export function validMoments(moments) {
     2 * Math.max(...moments) <= moments.reduce((sum, x) => sum + x, 0)
   )
 }
-// Family calibration can change the head geometry, inertia and face stiffness.
+// A direct normal response describes the ball and face together.
+export function validNormalResponse(pair) {
+  return (
+    pair &&
+    Object.getPrototypeOf(pair) === Object.prototype &&
+    Object.keys(pair).length === 2 &&
+    Object.hasOwn(pair, 'restitution') &&
+    Object.hasOwn(pair, 'ratePerMps') &&
+    Number.isFinite(pair.restitution) &&
+    pair.restitution >= 0 &&
+    pair.restitution <= 1 &&
+    Number.isFinite(pair.ratePerMps) &&
+    pair.ratePerMps >= 0 &&
+    pair.ratePerMps <= 0.2
+  )
+}
+
+// Family calibration can change head geometry, inertia and normal response.
 // Keep the preset mass and all other material properties. Validate both
 // families up front so changing clubs cannot reveal a malformed profile.
 export function impactOptions(delivery, families, materials) {
   if (families === undefined) return {}
   const plain = (x) => x && Object.getPrototypeOf(x) === Object.prototype
   const bounded = (n, min, max) => Number.isFinite(n) && n >= min && n <= max
-  const keys = ['depthM', 'centerToeM', 'centerUpM', 'inertiaKgM2', 'stiffnessNPerM']
+  const keys = ['depthM', 'centerToeM', 'centerUpM', 'inertiaKgM2']
   if (!plain(families) || !Object.keys(families).length)
     throw RangeError('Invalid golf impact calibration. Supply wood or iron properties.')
   for (const [family, value] of Object.entries(families)) {
     if (
       !['wood', 'iron'].includes(family) ||
       !plain(value) ||
-      Object.keys(value).length !== keys.length ||
+      Object.keys(value).length !== keys.length + 1 ||
       !keys.every((key) => Object.hasOwn(value, key)) ||
       !bounded(value.depthM, 0, 0.08) ||
       !bounded(value.centerToeM, -0.03, 0.03) ||
       !bounded(value.centerUpM, -0.02, 0.02) ||
       !validMoments(value.inertiaKgM2) ||
       !value.inertiaKgM2.every((i) => bounded(i, 1e-5, 0.002)) ||
-      !bounded(value.stiffnessNPerM, 1e5, 1e8)
+      !(Object.hasOwn(value, 'normalResponse')
+        ? validNormalResponse(value.normalResponse)
+        : Object.hasOwn(value, 'stiffnessNPerM') && bounded(value.stiffnessNPerM, 1e5, 1e8))
     )
       throw RangeError('Invalid golf impact calibration. Check family properties.')
   }
@@ -97,10 +116,12 @@ export function impactOptions(delivery, families, materials) {
   const wood = club === 'Driver' || club.endsWith(' Wood')
   const family = wood ? 'wood' : 'iron'
   if (!Object.hasOwn(families, family)) return {}
-  const { stiffnessNPerM, inertiaKgM2, depthM, centerToeM, centerUpM } = families[family]
+  const { normalResponse, stiffnessNPerM, inertiaKgM2, depthM, centerToeM, centerUpM } =
+    families[family]
+  const response = normalResponse ? { normalResponse: { ...normalResponse } } : { stiffnessNPerM }
   return {
     head: { depthM, centerToeM, centerUpM, inertiaKgM2: [...inertiaKgM2] },
-    faceMaterial: { ...(wood ? materials.titanium : materials.steel), stiffnessNPerM },
+    faceMaterial: { ...(wood ? materials.titanium : materials.steel), ...response },
   }
 }
 

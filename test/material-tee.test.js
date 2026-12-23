@@ -104,3 +104,21 @@ test('Study settings reject incompatible inputs and extra terms', () => {
     assert.throws(() => golfStudy({ delivery, ...q }, { tee }), RangeError)
   assert.throws(() => golfStudy({ launch: {} }, { impact: { wood: {} } }), RangeError)
 })
+
+test('Extra shear depends on slip and compression, with exact zero parity', () => {
+  const flat = { ...tee, pitchPerMps: 0, friction: 0 }
+  const damped = { ...flat, shearPerMps2: 0.002 }
+  const v = [12, 0, -15]
+  const w = [0, -4 / ball.radiusM, 0]
+  const control = bounce(v, w, flat)
+  assert.deepEqual(control, bounce(v, w, { ...flat, shearPerMps2: 0 }))
+  const hit = bounce(v, w, damped)
+  const factor = Math.exp(-0.002 * 16 * 15)
+  assert.ok(Math.abs(hit.state.velocity[0] - control.state.velocity[0] * factor) < 1e-12)
+  assert.equal(hit.state.velocity[2], control.state.velocity[2])
+  assert.ok(hit.afterJ < control.afterJ)
+  const rolling = [0, 12 / ball.radiusM, 0]
+  assert.deepEqual(bounce(v, rolling, damped), bounce(v, rolling, flat))
+  for (const shearPerMps2 of [null, undefined, -1, 0.0051, NaN, '0'])
+    assert.throws(() => bounce(v, w, { ...flat, shearPerMps2 }), RangeError)
+})

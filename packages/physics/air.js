@@ -125,7 +125,24 @@ export function aeroAcceleration(
   // larger rim-speed ratios. Zero reproduces the original linear curve.
   const spinDrag = (dragSpin * ratio) / (1 + dragLimit * ratio)
   const cd = ((dragBase + spinDrag + dragSlow / (1 + (u / transitionMps) ** 6)) * drag) / 100
-  const cl = (((liftSpin * ratio) / (1 + liftLimit * ratio)) * lift) / 100
+  // Local correction to the low-spin lift curve. It vanishes at zero
+  // spin, peaks at liftScale and decays at higher rim-speed ratios.
+  let liftCoefficient = (liftSpin * ratio) / (1 + liftLimit * ratio)
+  if (Object.hasOwn(aero, 'liftLow') || Object.hasOwn(aero, 'liftScale')) {
+    const { liftLow, liftScale } = aero
+    if (
+      !Number.isFinite(liftLow) ||
+      liftLow < 0 ||
+      // A validated coefficient up to 6 can be scaled to 150% in the editor.
+      liftLow > 9 ||
+      !Number.isFinite(liftScale) ||
+      liftScale < 0.005 ||
+      liftScale > 0.05
+    )
+      throw RangeError('Check low-spin lift and scale.')
+    liftCoefficient += liftLow * ratio * Math.exp(-ratio / liftScale)
+  }
+  const cl = (liftCoefficient * lift) / 100
   return [
     cl * (b * z - c * y) - cd * x,
     cl * (c * x - a * z) - cd * y,

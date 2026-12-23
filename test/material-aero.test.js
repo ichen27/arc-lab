@@ -55,3 +55,44 @@ test('Reject invalid drag saturation at the calibration and force boundaries', (
   const { dragBase, ...incomplete } = raw
   assert.throws(() => golfWithAero({ ...incomplete, dragLimit: 1 }), /Invalid golf calibration/)
 })
+
+test('Low-spin lift has a localized peak, no drag coupling and zero effect at zero spin', () => {
+  const extra = { liftLow: 3, liftScale: 0.025 }
+  const force = (ratio, coefficients) =>
+    aeroAcceleration(
+      golfWithAero({ ...raw, ...coefficients }).aero,
+      [50, 0, 0],
+      [0, -1, 0],
+      50 * ratio,
+      1,
+    )
+  const difference = (ratio) => {
+    const before = force(ratio, {}),
+      after = force(ratio, extra)
+    assert.deepEqual(force(ratio, { ...extra, liftLow: 0 }), before)
+    assert.equal(after[0], before[0])
+    return (after[2] - before[2]) / 2500
+  }
+  assert.equal(difference(0), 0)
+  assert.ok(Math.abs(difference(0.025) - (3 * 0.025) / Math.E) < 1e-14)
+  assert.ok(difference(0.025) > difference(0.008))
+  assert.ok(difference(0.025) > difference(0.06))
+  assert.ok(difference(0.5) < 1e-8)
+})
+
+test('Both lift parameters are required and bounded even with a custom ball', () => {
+  const extra = { liftLow: 3, liftScale: 0.025 }
+  assert.throws(() => golfWithAero({ ...raw, ...extra, liftLow: 6.1 }), RangeError)
+  for (const bad of [
+    { liftLow: 1 },
+    { liftScale: 0.025 },
+    ...[null, -0.01, 9.1, NaN, '2'].map((liftLow) => ({ ...extra, liftLow })),
+    ...[0, 0.004, 0.051, Infinity, undefined].map((liftScale) => ({ ...extra, liftScale })),
+  ]) {
+    assert.throws(() => golfWithAero({ ...raw, ...bad }), RangeError)
+    assert.throws(
+      () => aeroAcceleration({ ...balls.golf.aero, ...bad }, [30, 0, 0], [0, 1, 0], 1, 1),
+      RangeError,
+    )
+  }
+})

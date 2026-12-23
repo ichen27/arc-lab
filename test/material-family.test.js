@@ -92,3 +92,66 @@ test('Reject non-family profiles and invalid properties even on the unused famil
     /supported club/,
   )
 })
+
+test('A measured pair replaces the stiffness estimate while preserving recoil and passivity', () => {
+  const { stiffnessNPerM, ...shape } = wood
+  const normalResponse = { restitution: 0.89, ratePerMps: 0.004 }
+  const settings = { wood: { ...shape, normalResponse } }
+  let low
+  for (const clubSpeed of [50, 110]) {
+    const delivery = { ...stock('Driver'), clubSpeed, side: 18, height: 7 }
+    const options = impactOptions(delivery, settings, materials)
+    const shot = createShot({ delivery, ...options })
+    const { velocity, normal } = shot.properties.club
+    const speed = normal.reduce((s, x, i) => s + x * velocity[i], 0)
+    const hit = shot.events[0]
+    assert.equal(
+      hit.restitution,
+      normalResponse.restitution / (1 + speed * normalResponse.ratePerMps),
+    )
+    if (low) assert.ok(hit.restitution < low)
+    low = hit.restitution
+    assert.ok(hit.targetRotationJ > 0 && hit.afterJ <= hit.beforeJ)
+    assert.notEqual(options.faceMaterial.normalResponse, normalResponse)
+    assert.deepEqual(
+      createShot({
+        delivery,
+        ...options,
+        faceMaterial: { ...options.faceMaterial, stiffnessNPerM },
+      }).events,
+      shot.events,
+    )
+  }
+  assert.equal(materials.titanium.normalResponse, undefined)
+})
+
+test('Each family requires exactly one complete normal response or stiffness', () => {
+  const { stiffnessNPerM, ...shape } = iron
+  const pair = { restitution: 0.7, ratePerMps: 0.02 }
+  const delivery = stock('Driver')
+  for (const v of [
+    shape,
+    { ...iron, normalResponse: pair },
+    ...[
+      undefined,
+      null,
+      {},
+      [1, 0],
+      { ...pair, spin: 0 },
+      { ...pair, ratePerMps: -1 },
+      { ...pair, ratePerMps: 0.201 },
+      { ...pair, restitution: 1.01 },
+      { ...pair, restitution: '1' },
+      { ...pair, restitution: NaN },
+    ].map((normalResponse) => ({ ...shape, normalResponse })),
+  ]) {
+    assert.throws(() => impactOptions(delivery, { wood, iron: v }, materials), RangeError)
+  }
+  const { faceMaterial } = impactOptions(delivery, { wood }, materials)
+  for (const normalResponse of [pair, { ...pair, restitution: Infinity }]) {
+    assert.throws(
+      () => createShot({ delivery, faceMaterial: { ...faceMaterial, normalResponse } }),
+      RangeError,
+    )
+  }
+})

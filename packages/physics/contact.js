@@ -1,6 +1,6 @@
 import { teeImpulse } from './turf.js'
 import { headImpulse } from './head.js'
-import { cross, dot } from './equipment.js'
+import { cross, dot, validNormalResponse } from './equipment.js'
 
 // Illustrative effective properties of the whole object + support, not bulk
 // material constants or measurements. Rate controls rebound with normal speed.
@@ -120,7 +120,15 @@ export function collide(ball, state, target) {
     const afterJ = energy(hit.state.velocity, hit.state.omega, face)
     return passive({ ...hit, beforeJ, afterJ, lossJ: Math.max(0, beforeJ - afterJ) })
   }
-  const requested = rebound(ball.material, material, approach)
+  // A pair measurement replaces the two individual material estimates.
+  // Both paths use the same eccentric impulse, friction and energy limit.
+  const pair = material.normalResponse
+  if (pair !== undefined && (!target.rotation || !validNormalResponse(pair)))
+    throw RangeError('Invalid ball and rotating head response.')
+  const requested =
+    pair === undefined
+      ? rebound(ball.material, material, approach)
+      : pair.restitution / (1 + pair.ratePerMps * approach)
   const jn = ((1 + requested) * approach) / invMass
 
   // An embedded ball can lose tangential motion to a distributed patch,

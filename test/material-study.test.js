@@ -103,3 +103,37 @@ test('First hop starts at landing, shows signed travel and stops before roll', (
   reverse.events.pop()
   assert.deepEqual(chartPath(reverse, 'hop'), [[0, 0]])
 })
+
+test('A full previous study holds the other two stages fixed for each isolated change', () => {
+  const next = {
+    impact: { wood: { ...profile.impact.wood, depthM: 0.02 } },
+    aero: { ...prior, liftLow: 6, liftScale: 0.02 },
+    tee: { ...profile.tee, shearPerMps2: 0.001 },
+  }
+  for (const stage of ['air', 'ground', 'impact', 'all']) {
+    const [before, after] = studyOptions(source, next, stage, undefined, profile)
+    const [, old] = studyOptions(source, profile)
+    const [, trial] = studyOptions(source, next)
+    assert.deepEqual(before, old)
+    for (const [property, key] of [
+      ['head', 'impact'],
+      ['surface', 'ground'],
+      ['ball', 'air'],
+    ])
+      assert.deepEqual(after[property], (stage === key || stage === 'all' ? trial : old)[property])
+  }
+  const fixed = studyOptions({ ...source, delivery: undefined }, next, 'all', undefined, profile)
+  assert.deepEqual(...fixed.map((q) => simulateShot(q).launch))
+  assert.ok(profile.impact.wood)
+  for (const lift of [0, 150]) {
+    const [, trial] = studyOptions(
+      { ...source, input: { ...source.input, lift } },
+      next,
+      'air',
+      undefined,
+      profile,
+    )
+    assert.equal(trial.ball.aero.liftLow, (6 * lift) / 100)
+    assert.ok(Number.isFinite(simulateShot(trial).summary.carryM))
+  }
+})

@@ -149,8 +149,9 @@ export function setupMaterials(pause, sourceShot) {
   // Private comparisons are scoped to this dialog. They never modify the
   // current editor shot, saved tests, pinned paths or the public presets.
   const calibration = $('materialAero')
-  const available = dialog.dataset.golfAero !== undefined
   const study = dialog.dataset.golfStudy !== undefined
+  const paired = study && dialog.dataset.golfBaseline !== undefined
+  const available = paired || dialog.dataset.golfAero !== undefined
   const stage = $('studyStage'),
     baseline = $('studyBaseline')
   $('materialCalibration').hidden = !available || study
@@ -159,6 +160,10 @@ export function setupMaterials(pause, sourceShot) {
   if (study) {
     $('materialTitle').textContent = 'Golf ball physics'
     $('studyBaseLabel').hidden = !available
+    if (paired) {
+      $('studyBaseLabel').firstChild.textContent = 'Baseline '
+      baseline.options[1].textContent = 'Previous study'
+    }
     baseline.value = available ? 'prior' : 'standard'
     const columns = table.tHead.rows[0].cells
     columns[0].textContent = 'Golf ball'
@@ -181,7 +186,9 @@ export function setupMaterials(pause, sourceShot) {
       if (wall && !distance.validity.valid) throw RangeError('Enter a distance from 0.1 to 500 m.')
       const bound = wall ? distance.valueAsNumber : null
       const golfAero =
-        available && (study ? baseline.value === 'prior' : calibration.value === 'private')
+        available &&
+        !paired &&
+        (study ? baseline.value === 'prior' : calibration.value === 'private')
           ? JSON.parse(dialog.dataset.golfAero)
           : undefined
       let shots
@@ -191,11 +198,15 @@ export function setupMaterials(pause, sourceShot) {
         $('studyImpact').disabled = !canChangeImpact
         stage.options[0].textContent = canChangeImpact ? 'All stages' : 'Flight + bounce'
         if (!canChangeImpact && stage.value === 'impact') stage.value = 'all'
-        const options = studyOptions(current, profile, stage.value, golfAero)
+        const previous =
+          paired && baseline.value === 'prior' ? JSON.parse(dialog.dataset.golfBaseline) : undefined
+        const options = studyOptions(current, profile, stage.value, golfAero, previous)
         shots = options.map(simulateShot)
-        const turf = options[1].surface.teeResponse
-          ? 'Study substitutes tee turf for fairway. '
-          : 'Both use fairway. '
+        const turf = options[0].surface.teeResponse
+          ? 'Both use tee turf on level ground. '
+          : options[1].surface.teeResponse
+            ? 'Study substitutes tee turf for fairway. '
+            : 'Both use fairway. '
         const impact = delivery && !canChangeImpact ? 'Standard impact for this club. ' : ''
         $('materialTip').textContent =
           impact +

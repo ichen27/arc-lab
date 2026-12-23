@@ -12,11 +12,13 @@ const limits = {
   pitchPerMps: 0.05,
 }
 export function checkTee(pair) {
+  const bounds =
+    pair && Object.hasOwn(pair, 'shearPerMps2') ? { ...limits, shearPerMps2: 0.005 } : limits
   if (
     !pair ||
     Object.getPrototypeOf(pair) !== Object.prototype ||
-    Object.keys(pair).length !== Object.keys(limits).length ||
-    Object.entries(limits).some(
+    Object.keys(pair).length !== Object.keys(bounds).length ||
+    Object.entries(bounds).some(
       ([key, max]) =>
         !Object.hasOwn(pair, key) ||
         !Number.isFinite(pair[key]) ||
@@ -49,9 +51,12 @@ export function teeImpulse(ball, state, normal, pair) {
   // (1+k)|rolling|² + k/(1+k)|slip|². Both modes are contractive.
   const rolling = scale(add(t, wheel, k), 1 / (1 + k))
   const slip = add(t, wheel, -1)
-  const retain = Math.exp(-pair.rollLossPerMps * approach)
-  const slide = Math.exp(-pair.slipLossPerMps * approach)
   const speed = Math.hypot(...slip)
+  // Sliding while the ball compresses the turf can damp both modes.
+  // No extra loss at pure rolling or zero normal approach.
+  const shear = (pair.shearPerMps2 ?? 0) * speed
+  const retain = Math.exp(-(pair.rollLossPerMps + shear) * approach)
+  const slide = Math.exp(-(pair.slipLossPerMps + shear) * approach)
   const limit = pair.friction * (1 + e) * approach * (1 + 1 / k)
   const change = speed ? Math.min(slide + pair.tangentialRestitution, limit / speed) : 0
   const nextSlip = scale(slip, slide - change)
